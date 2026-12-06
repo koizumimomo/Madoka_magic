@@ -48,6 +48,8 @@ public class MadokaMagic {
         io.madoka.magic.registry.ModEffects.register(modBus);
         io.madoka.magic.ritual.AltarRecipe.register(modBus);
         MadokaAttributes.register(modBus);
+        // 灵魂晶匣：菜单注册 + 自动吸引 / 死亡回收 / 自动进食的事件监听
+        io.madoka.magic.space.GemSpace.register(modBus);
         // 进度触发器要在数据包加载前注册好。
         io.madoka.magic.advancement.MadokaCriteria.bootstrap();
 
@@ -77,7 +79,6 @@ public class MadokaMagic {
 
         // 网络
         MadokaNetwork.register();
-
         // 配置文件：run\config\madoka_magic-common.toml
         context.registerConfig(ModConfig.Type.COMMON, MadokaConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, WitchAttributeConfig.SPEC, WitchAttributeConfig.FILE_NAME);

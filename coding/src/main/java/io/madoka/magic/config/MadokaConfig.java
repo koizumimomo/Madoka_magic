@@ -29,10 +29,15 @@ public final class MadokaConfig {
     public static final ForgeConfigSpec.DoubleValue TAINT_PER_HIT;
     /** 每次普攻命中增加的污染值。 */
     public static final ForgeConfigSpec.DoubleValue TAINT_PER_MELEE;
-
+    /** 铁魔法：每点魔力折算的污染值。 */
+    public static final ForgeConfigSpec.DoubleValue TAINT_PER_IRONS_MANA;
     // ---- 悲叹之种 ----
-    /** 每点耐久净化的污染值（耐久上限在物品注册时固定为 24，注册早于配置加载，无法走配置）。 */
-    public static final ForgeConfigSpec.DoubleValue SEED_TAINT_PER_DURABILITY;
+    /** 每次净化污染的基础值。 */
+    public static final ForgeConfigSpec.DoubleValue SEED_CLEANSE_BASE;
+    /** 每次净化额外按当前污染的比例（0.2 = 20%，结果向下取整）。 */
+    public static final ForgeConfigSpec.DoubleValue SEED_CLEANSE_PERCENT;
+    /** 每次使用消耗的耐久（耐久上限 24，8 = 一颗用三次）。 */
+    public static final ForgeConfigSpec.IntValue SEED_DURABILITY_PER_USE;
 
     // ---- 成长（纯度为百分比 0–100） ----
     /** 签约后的初始纯度（%）。 */
@@ -223,12 +228,21 @@ public final class MadokaConfig {
         TAINT_PER_MELEE = builder
                 .comment("每次普攻命中增加的污染值")
                 .defineInRange("taint_per_melee", 0.2D, 0.0D, 1000.0D);
+        TAINT_PER_IRONS_MANA = builder
+                .comment("铁魔法：每 1 点魔力消耗折算的污染值。按法力算而不是按次，法术越重代价越大")
+                .defineInRange("taint_per_irons_mana", 0.1D, 0.0D, 100.0D);
         builder.pop();
 
         builder.comment("悲叹之种").push("tear");
-        SEED_TAINT_PER_DURABILITY = builder
-                .comment("悲叹之种每点耐久净化的污染值（耐久上限固定 24）")
-                .defineInRange("seed_taint_per_durability", 1.0D, 0.0D, 100.0D);
+        SEED_CLEANSE_BASE = builder
+                .comment("每次净化污染的基础值")
+                .defineInRange("seed_cleanse_base", 5.0D, 0.0D, 1000.0D);
+        SEED_CLEANSE_PERCENT = builder
+                .comment("每次净化额外按当前污染的比例（0.2 = 20%，结果向下取整）")
+                .defineInRange("seed_cleanse_percent", 0.2D, 0.0D, 10.0D);
+        SEED_DURABILITY_PER_USE = builder
+                .comment("每次使用消耗的耐久（上限 24，8 = 一颗三次）")
+                .defineInRange("seed_durability_per_use", 8, 1, 24);
         builder.pop();
 
         builder.comment("成长（纯度为百分比 0-100）").push("growth");

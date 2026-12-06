@@ -23,7 +23,7 @@ public record ProgressionState(CompoundTag state) {
         tag.putInt("points", data.getTalentPoints());
         tag.putInt("earned", data.getEarnedTalentPoints());
         tag.putInt("interval", PassiveTree.causalityPerPoint());
-        tag.putDouble("seedPurification", io.madoka.magic.config.MadokaConfig.SEED_TAINT_PER_DURABILITY.get());
+        tag.putDouble("seedPurification", io.madoka.magic.config.MadokaConfig.SEED_CLEANSE_BASE.get());
         var nodes = new ListTag();
         for (var node : PassiveTree.nodes()) {
             if (!node.matches(data)) continue;

@@ -249,7 +249,7 @@ public class WitchPortalEntity extends Entity {
         }
     }
 
-    /** 入口：记下返回点 → 传送到该主题的魔女维度 → 确保玩家的魔女在场。 */
+    /** 入口：准备结界 → 传送到对应维度 → 记下返回点。 */
     private void teleportEnter(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) {
@@ -264,7 +264,8 @@ public class WitchPortalEntity extends Entity {
         if (encounterId == null) {
             UUID id = getUUID();
             if (saved.getEncounter(id) == null) {
-                var created = saved.createEncounter(id, getThemeId(), getOwnerUUID(), level().dimension().location());
+                var created = saved.createEncounter(id, getThemeId(), getOwnerUUID(), level().dimension().location(),
+                        BarrierScenes.hasDelayedBoss(getThemeId()));
                 if (!spawnEncounter(target, created, id)) {
                     saved.removeEncounter(id);
                     return;
@@ -278,11 +279,11 @@ public class WitchPortalEntity extends Entity {
         }
         var previousDim = player.level().dimension().location();
         Vec3 previousPos = player.position();
-        BarrierScenes.apply(target, encounter.arena(), getThemeId());
-        BlockPos start = BarrierScenes.spawnPoint(getThemeId(), encounter.arena());
-        target.getChunkAt(start);
-        int y = target.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ());
-        player.teleportTo(target, start.getX() + 0.5D, y, start.getZ() + 0.5D, 0.0F, 0.0F);
+        if (BarrierScenes.usesVoidRescue(getThemeId())) {
+            BarrierScenes.apply(target, encounter.arena(), getThemeId());
+        }
+        BlockPos start = BarrierScenes.entryPoint(target, getThemeId(), encounter.arena());
+        player.teleportTo(target, start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D, 0.0F, 0.0F);
         if (player.level() == target) {
             saved.recordEnter(player.getUUID(), previousDim, previousPos, encounterId);
         }
@@ -321,10 +322,16 @@ public class WitchPortalEntity extends Entity {
         BlockPos anchor = encounter.arena();
         BarrierFloor.refreshLegacyArena(dimension, anchor, getThemeId());
         BarrierScenes.apply(dimension, anchor, getThemeId());
+        if (encounter.bossPending()) {
+            CataclysmCompat.spawnHallGuards(dimension, anchor, encounter.theme(), id);
+            return true;
+        }
         dimension.getChunkAt(anchor);
         boolean compat = CataclysmCompat.isBarrierTheme(getThemeId());
         boolean caves = io.madoka.magic.compat.AlexCavesCompat.isBarrierTheme(getThemeId());
-        int surfaceY = dimension.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX(), anchor.getZ());
+        int surfaceY = BarrierScenes.hasEnclosedArena(dimension, anchor, getThemeId())
+                ? BarrierScenes.enclosedArenaPoint(anchor).getY()
+                : dimension.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX(), anchor.getZ());
         if (compat) {
             CataclysmCompat.prepareArena(dimension, anchor.offset(0, 0, -16), surfaceY, getThemeId());
         }
@@ -353,14 +360,7 @@ public class WitchPortalEntity extends Entity {
             witch.setThemeId(getThemeId());
             boss = witch;
         }
-        if (boss == null) {
-            return false;
-        }
-        boss.moveTo(near.getX() + 0.5D, near.getY(), near.getZ() + 0.5D, 0.0F, 0.0F);
-        boss.finalizeSpawn(dimension, dimension.getCurrentDifficultyAt(near), MobSpawnType.EVENT, null, null);
-        boss.setPersistenceRequired();
-        boss.getPersistentData().putUUID(WitchFamiliars.ENCOUNTER_TAG, id);
-        if (!dimension.addFreshEntity(boss)) {
+        if (!addEncounterBoss(dimension, boss, near, 0.0F, id)) {
             return false;
         }
         if (compat) {
@@ -373,4 +373,40 @@ public class WitchPortalEntity extends Entity {
         return true;
     }
 
+    /** 只由该场遭遇的入场检测调用；登记成功后，后来的玩家不会重复触发。 */
+    public static void trySpawnPendingBoss(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !CataclysmCompat.isPresent()) {
+            return;
+        }
+        var saved = MadokaSavedData.get(level);
+        var entry = saved.getEnter(player.getUUID());
+        UUID id = entry == null ? null : entry.getEncounter();
+        var encounter = id == null ? null : saved.getEncounter(id);
+        if (encounter == null || encounter.defeated() || !encounter.bossPending()
+                || !BarrierScenes.hasDelayedBoss(encounter.theme())
+                || !level.dimension().equals(MadokaDimensions.witchLevel(encounter.theme()))) {
+            return;
+        }
+        BlockPos point = BarrierScenes.delayedBossPoint(encounter.arena(), encounter.theme(), player.position());
+        if (point == null) {
+            return;
+        }
+        level.getChunkAt(point);
+        Mob boss = CataclysmCompat.createBoss(level, encounter.theme());
+        if (addEncounterBoss(level, boss, point, 180.0F, id)) {
+            saved.markBossSpawned(id);
+        }
+    }
+
+    private static boolean addEncounterBoss(ServerLevel level, Mob boss, BlockPos pos, float yaw, UUID id) {
+        if (boss == null) {
+            return false;
+        }
+        boss.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, yaw, 0.0F);
+        boss.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+        boss.setPersistenceRequired();
+        boss.getPersistentData().putUUID(WitchFamiliars.ENCOUNTER_TAG, id);
+        return level.addFreshEntity(boss);
+    }
 }

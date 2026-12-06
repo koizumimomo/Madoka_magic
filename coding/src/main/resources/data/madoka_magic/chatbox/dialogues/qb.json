@@ -1,0 +1,365 @@
+{
+    "theme":  "kyubey_ui:contract_echo",
+    "isPause":  false,
+    "dialogues":  {
+                      "sleep":  [
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.sleep.1"
+                                                      },
+                                        "portrait":  [
+                                                         "qb"
+                                                     ]
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.sleep.2"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.sleep.3"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.sleep.4"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.sleep.5"
+                                                      },
+                                        "options":  [
+                                                        {
+                                                            "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                        },
+                                                        {
+                                                            "text":  "chatbox.madoka_magic.qb.option.never",
+                                                            "click":  {
+                                                                          "type":  "command",
+                                                                          "value":  "madoka_magic qb off"
+                                                                      }
+                                                        }
+                                                    ],
+                                        "clearOldPortrait":  false
+                                    }
+                                ],
+                      "contract":  [
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.contract.1"
+                                                         },
+                                           "portrait":  [
+                                                            "qb"
+                                                        ]
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.contract.2"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.contract.3"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.contract.4"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.contract.5"
+                                                         },
+                                           "clearOldPortrait":  false,
+                                           "options":  [
+                                                           {
+                                                               "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                           },
+                                                           {
+                                                               "text":  "chatbox.madoka_magic.qb.option.never",
+                                                               "click":  {
+                                                                             "type":  "command",
+                                                                             "value":  "madoka_magic qb off"
+                                                                         }
+                                                           }
+                                                       ]
+                                       }
+                                   ],
+                      "surprise":  [
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.surprise.1"
+                                                         },
+                                           "portrait":  [
+                                                            "qb"
+                                                        ]
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.surprise.2"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.surprise.3"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.surprise.4"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       }
+                                   ],
+                      "tutorial":  [
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.1"
+                                                         },
+                                           "portrait":  [
+                                                            "qb"
+                                                        ]
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.2"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.3"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.4"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.5"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.6"
+                                                         },
+                                           "clearOldPortrait":  false
+                                       },
+                                       {
+                                           "dialogBox":  {
+                                                             "name":  "chatbox.madoka_magic.qb.name",
+                                                             "text":  "chatbox.madoka_magic.qb.tutorial.7"
+                                                         },
+                                           "options":  [
+                                                           {
+                                                               "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                           },
+                                                           {
+                                                               "text":  "chatbox.madoka_magic.qb.option.never",
+                                                               "click":  {
+                                                                             "type":  "command",
+                                                                             "value":  "madoka_magic qb off"
+                                                                         }
+                                                           }
+                                                       ],
+                                           "clearOldPortrait":  false
+                                       }
+                                   ],
+                      "half":  [
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.1"
+                                                     },
+                                       "portrait":  [
+                                                        "qb"
+                                                    ]
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.2"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.3"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.4"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.5"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.half.6"
+                                                     },
+                                       "options":  [
+                                                       {
+                                                           "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                       },
+                                                       {
+                                                           "text":  "chatbox.madoka_magic.qb.option.never",
+                                                           "click":  {
+                                                                         "type":  "command",
+                                                                         "value":  "madoka_magic qb off"
+                                                                     }
+                                                       }
+                                                   ],
+                                       "clearOldPortrait":  false
+                                   }
+                               ],
+                      "seed":  [
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.seed.1"
+                                                     },
+                                       "portrait":  [
+                                                        "qb"
+                                                    ]
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.seed.2"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.seed.3"
+                                                     },
+                                       "clearOldPortrait":  false
+                                   },
+                                   {
+                                       "dialogBox":  {
+                                                         "name":  "chatbox.madoka_magic.qb.name",
+                                                         "text":  "chatbox.madoka_magic.qb.seed.4"
+                                                     },
+                                       "options":  [
+                                                       {
+                                                           "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                       },
+                                                       {
+                                                           "text":  "chatbox.madoka_magic.qb.option.never",
+                                                           "click":  {
+                                                                         "type":  "command",
+                                                                         "value":  "madoka_magic qb off"
+                                                                     }
+                                                       }
+                                                   ],
+                                       "clearOldPortrait":  false
+                                   }
+                               ],
+                      "witch":  [
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.1"
+                                                      },
+                                        "portrait":  [
+                                                         "qb"
+                                                     ]
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.2"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.3"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.4"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.5"
+                                                      },
+                                        "clearOldPortrait":  false
+                                    },
+                                    {
+                                        "dialogBox":  {
+                                                          "name":  "chatbox.madoka_magic.qb.name",
+                                                          "text":  "chatbox.madoka_magic.qb.witch.6"
+                                                      },
+                                        "options":  [
+                                                        {
+                                                            "text":  "chatbox.madoka_magic.qb.option.ok"
+                                                        },
+                                                        {
+                                                            "text":  "chatbox.madoka_magic.qb.option.never",
+                                                            "click":  {
+                                                                          "type":  "command",
+                                                                          "value":  "madoka_magic qb off"
+                                                                      }
+                                                        }
+                                                    ],
+                                        "clearOldPortrait":  false
+                                    }
+                                ]
+                  }
+}

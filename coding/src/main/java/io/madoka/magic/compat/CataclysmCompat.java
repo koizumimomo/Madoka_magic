@@ -1,5 +1,7 @@
 package io.madoka.magic.compat;
 
+import io.madoka.magic.dimension.EnderGuardianBarrierScene;
+import io.madoka.magic.dimension.IgnisBarrierScene;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.event.PortalEvents;
 import io.madoka.magic.faction.WitchFamiliars;
@@ -207,6 +209,38 @@ public final class CataclysmCompat {
         }
     }
 
+    /** 有前厅的场景沿用各自的使魔名单，但改用固定守卫点。 */
+    public static void spawnHallGuards(ServerLevel level, BlockPos anchor, String theme, UUID encounter) {
+        for (Familiar familiar : FAMILIARS.getOrDefault(theme, List.of())) {
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(
+                    ResourceLocation.fromNamespaceAndPath(MODID, familiar.entityPath())).orElse(null);
+            if (type == null) {
+                continue;
+            }
+            for (int i = 0; i < familiar.count(); i++) {
+                BlockPos pos = hallGuardPoint(anchor, theme, familiar.entityPath(), i);
+                if (pos != null && type.create(level) instanceof Mob mob) {
+                    level.getChunkAt(pos);
+                    addFamiliar(level, mob, pos, 180.0F, encounter);
+                }
+            }
+        }
+    }
+
+    private static BlockPos hallGuardPoint(BlockPos anchor, String theme, String entityPath, int index) {
+        if (IgnisBarrierScene.THEME.equals(theme)) {
+            return IgnisBarrierScene.guardPoint(anchor, "ignited_revenant".equals(entityPath));
+        }
+        if (EnderGuardianBarrierScene.THEME.equals(theme)) {
+            return switch (entityPath) {
+                case "ender_golem" -> EnderGuardianBarrierScene.golemPoint(anchor);
+                case "endermaptera" -> EnderGuardianBarrierScene.endermapteraPoint(anchor, index);
+                default -> null;
+            };
+        }
+        return null;
+    }
+
     /**
      * 生成该首领的使魔。
      * <p>数量很少：每种 1 只（末影螨 2 只），珊瑚巨像与渊灵同场也只各 1 只。
@@ -239,14 +273,17 @@ public final class CataclysmCompat {
                 int y = aquatic
                         ? bossY + level.random.nextInt(7) - 3
                         : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                BlockPos pos = new BlockPos(x, y, z);
-                mob.moveTo(x + 0.5D, y, z + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
-                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
-                mob.setPersistenceRequired();
-                mob.getPersistentData().putUUID(WitchFamiliars.ENCOUNTER_TAG, encounter);
-                level.addFreshEntity(mob);
+                addFamiliar(level, mob, new BlockPos(x, y, z), level.random.nextFloat() * 360.0F, encounter);
             }
         }
+    }
+
+    private static void addFamiliar(ServerLevel level, Mob mob, BlockPos pos, float yaw, UUID encounter) {
+        mob.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, yaw, 0.0F);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+        mob.setPersistenceRequired();
+        mob.getPersistentData().putUUID(WitchFamiliars.ENCOUNTER_TAG, encounter);
+        level.addFreshEntity(mob);
     }
 
     // ------------------------------------------------------------ 锚点

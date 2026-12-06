@@ -1,5 +1,6 @@
 package io.madoka.magic.event;
 
+import io.madoka.magic.advancement.WitchHunterAdvancement;
 import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MagicalGirl;
 import io.madoka.magic.data.PlayerMadokaData;
@@ -50,9 +51,11 @@ public class PlayerEvents {
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            PlayerMadokaData.of(player).deliverWitchRewards(player);
+            PlayerMadokaData data = PlayerMadokaData.of(player);
+            data.deliverWitchRewards(player);
+            WitchHunterAdvancement.onLogin(player, data);
             var purity = MadokaAttributes.GEM_PURITY.get();
-            if (PlayerMadokaData.of(player).isContracted() && player.getAttributes().getSyncableAttributes().stream()
+            if (data.isContracted() && player.getAttributes().getSyncableAttributes().stream()
                     .noneMatch(instance -> instance.getAttribute() == purity)) {
                 // Older worlds could contain signed players without a saved purity attribute.
                 var instance = player.getAttribute(purity);
@@ -329,8 +332,8 @@ public class PlayerEvents {
                 killer.displayClientMessage(Component.translatable("message.madoka_magic.witch_rewards_pending"), true);
             }
             data.save(killer);
-            if (data.getDefeatedWitches().size() >= MadokaDimensions.BARRIERS.size() + 1) {
-                io.madoka.magic.advancement.MadokaCriteria.WITCH_HUNTER.grant(killer);
+            if (newWitch) {
+                WitchHunterAdvancement.onFirstDefeat(killer, data, boss);
             }
         }
         if (!data.isContracted()) {

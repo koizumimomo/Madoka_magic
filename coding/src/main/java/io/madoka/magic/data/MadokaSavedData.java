@@ -26,7 +26,8 @@ public class MadokaSavedData extends SavedData {
     private static final int ARENA_ORIGIN = 4096;
     private static final int ARENA_SPACING = 512;
 
-    public record Encounter(String theme, BlockPos arena, UUID owner, ResourceLocation entranceDim, BlockPos exit) {
+    public record Encounter(String theme, BlockPos arena, UUID owner, ResourceLocation entranceDim,
+                            BlockPos exit, boolean bossPending) {
         public boolean defeated() {
             return exit != null;
         }
@@ -179,11 +180,11 @@ public class MadokaSavedData extends SavedData {
         setDirty();
     }
 
-    public Encounter createEncounter(UUID id, String theme, UUID owner, ResourceLocation source) {
+    public Encounter createEncounter(UUID id, String theme, UUID owner, ResourceLocation source, boolean bossPending) {
         int index = nextArena++;
         BlockPos arena = new BlockPos(ARENA_ORIGIN + index % 1024 * ARENA_SPACING, 0,
                 ARENA_ORIGIN + index / 1024 * ARENA_SPACING);
-        Encounter encounter = new Encounter(theme, arena, owner, source, null);
+        Encounter encounter = new Encounter(theme, arena, owner, source, null, bossPending);
         encounters.put(id, encounter);
         setDirty();
         return encounter;
@@ -193,10 +194,18 @@ public class MadokaSavedData extends SavedData {
         return encounters.get(id);
     }
 
+    public void markBossSpawned(UUID id) {
+        Encounter old = encounters.get(id);
+        if (old != null && old.bossPending() && !old.defeated()) {
+            encounters.put(id, new Encounter(old.theme(), old.arena(), old.owner(), old.entranceDim(), null, false));
+            setDirty();
+        }
+    }
+
     public void defeatEncounter(UUID id, BlockPos exit) {
         Encounter old = encounters.get(id);
         if (old != null && !old.defeated()) {
-            encounters.put(id, new Encounter(old.theme(), old.arena(), old.owner(), old.entranceDim(), exit.immutable()));
+            encounters.put(id, new Encounter(old.theme(), old.arena(), old.owner(), old.entranceDim(), exit.immutable(), false));
             setDirty();
         }
     }
@@ -233,7 +242,8 @@ public class MadokaSavedData extends SavedData {
             }
             data.encounters.put(run.getUUID("id"), new Encounter(run.getString("theme"),
                     BlockPos.of(run.getLong("arena")), run.hasUUID("owner") ? run.getUUID("owner") : null,
-                    dim, run.contains("exit", Tag.TAG_LONG) ? BlockPos.of(run.getLong("exit")) : null));
+                    dim, run.contains("exit", Tag.TAG_LONG) ? BlockPos.of(run.getLong("exit")) : null,
+                    run.getBoolean("bossPending")));
         }
         return data;
     }
@@ -260,6 +270,10 @@ public class MadokaSavedData extends SavedData {
             }
             if (run.defeated()) {
                 entry.putLong("exit", run.exit().asLong());
+            }
+            // 旧存档没有此字段，默认视为首领已生成，不能再刷一次。
+            if (run.bossPending()) {
+                entry.putBoolean("bossPending", true);
             }
             runs.add(entry);
         });

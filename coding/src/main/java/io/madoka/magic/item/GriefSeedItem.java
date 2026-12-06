@@ -22,9 +22,10 @@ import java.util.List;
 /**
  * 悲叹之种（grief_seed）—— 净化污染值，耐久制。
  *
- * <p>耐久上限 24（注册时写死，见 {@code ModItems.GRIEF_SEED}）。
- * 右键使用：每次固定消耗 1 点耐久，
- * 每 1 点耐久净化 {@link MadokaConfig#SEED_TAINT_PER_DURABILITY} 点污染；
+ * <p>耐久上限 24（注册时写死，见 {@code ModItems.GRIEF_SEED}），每次使用扣
+ * {@link MadokaConfig#SEED_DURABILITY_PER_USE} 点，也就是一颗用三次。
+ * 每次净化 {@link MadokaConfig#SEED_CLEANSE_BASE} + 当前污染 ×
+ * {@link MadokaConfig#SEED_CLEANSE_PERCENT}（向下取整），污染越高越划算；
  * 耐久耗尽物品消失。</p>
  *
  * <p>物品变体记录魔女来源，旧悲叹之种仍从 {@code theme} NBT 读取。</p>
@@ -109,9 +110,11 @@ public class GriefSeedItem extends Item {
         if (remaining <= 0) {
             return InteractionResultHolder.pass(stack);
         }
-        // 每次右键固定消耗 1 点耐久，净化配置值点污染；污染不足时清空为止
-        int cost = 1;
-        float purified = (float) (cost * MadokaConfig.SEED_TAINT_PER_DURABILITY.get());
+        // 一颗用三次：每次扣 8 点耐久，最后不足一次时把剩下的用完。
+        int cost = Math.min(remaining, Math.max(1, MadokaConfig.SEED_DURABILITY_PER_USE.get()));
+        // 净化量 = 基础值 + 当前污染 × 比例，向下取整；污染越高越划算。
+        float purified = (float) Math.floor(MadokaConfig.SEED_CLEANSE_BASE.get()
+                + current * MadokaConfig.SEED_CLEANSE_PERCENT.get());
         float removed = data.removeTaint(purified);
         if (removed <= 0.0F) {
             return InteractionResultHolder.pass(stack);

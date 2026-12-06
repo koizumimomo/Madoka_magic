@@ -57,3 +57,13 @@ ${mod_description}
 # NOTE: caelus / playeranimator / irons_lib are dependencies of Iron's
 # Spells 'n Spellbooks, not of ours. That mod already declares them with the
 # exact version ranges it needs, so we must not declare them a second time.
+
+# ChatBox is optional: with it installed, Kyubey's guidance plays as a
+# Galgame-style dialogue box (data packs live in data/madoka_magic/chatbox/).
+# Without it the same lines fall back to action-bar messages.
+[[dependencies.${mod_id}]]
+    modId="chatbox"
+    mandatory=false
+    versionRange="[1.1.6,)"
+    ordering="AFTER"
+    side="BOTH"

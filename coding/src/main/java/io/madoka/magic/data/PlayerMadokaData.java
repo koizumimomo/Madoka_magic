@@ -820,6 +820,10 @@ public class PlayerMadokaData {
         return pendingWitchRewards.isEmpty();
     }
 
+    public boolean hasDefeatedAllWitches(Set<String> requiredThemes) {
+        return defeatedWitches.containsAll(requiredThemes);
+    }
+
     public List<String> getDefeatedWitches() {
         return List.copyOf(defeatedWitches);
     }

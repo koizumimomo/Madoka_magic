@@ -1,0 +1,92 @@
+{
+    "portrait":  {
+                     "qb":  {
+                                "type":  "texture",
+                                "texture":  "madoka_magic:textures/gui/qb_portrait.png",
+                                "alignX":  "right",
+                                "alignY":  "bottom",
+                                "x":  -3,
+                                "y":  -4.5,
+                                "width":  59.5,
+                                "height":  43,
+                                "widthReference":  "screen_height",
+                                "heightReference":  "screen_height",
+                                "renderOrder":  6
+                            }
+                 },
+    "dialogBox":  {
+                      "texture":  "kyubey_ui:textures/gui/panel.png",
+                      "alignX":  "center",
+                      "alignY":  "bottom",
+                      "x":  0,
+                      "y":  -4,
+                      "width":  86,
+                      "height":  30,
+                      "widthReference":  "screen_width",
+                      "heightReference":  "screen_height",
+                      "nameX":  6.7,
+                      "nameY":  4.4,
+                      "textX":  5.8,
+                      "textY":  11,
+                      "lineWidth":  37,
+                      "renderEvents":  [
+                                           {
+                                               "trigger":  "end",
+                                               "type":  "show",
+                                               "value":  "@Options"
+                                           }
+                                       ]
+                  },
+    "option":  {
+                   "texture":  "kyubey_ui:textures/gui/choice.png",
+                   "selectTexture":  "kyubey_ui:textures/gui/choice_hover.png",
+                   "lockTexture":  "kyubey_ui:textures/gui/choice_locked.png",
+                   "alignX":  "left",
+                   "alignY":  "bottom",
+                   "x":  17,
+                   "y":  -36,
+                   "width":  40,
+                   "height":  7.5,
+                   "widthReference":  "screen_width",
+                   "heightReference":  "screen_height",
+                   "optionChatX":  3.8,
+                   "optionChatY":  2.35,
+                   "textAlign":  "left",
+                   "hidden":  true
+               },
+    "functionalButton":  [
+                             {
+                                 "type":  "log",
+                                 "x":  -43,
+                                 "y":  -5.7,
+                                 "width":  5.2,
+                                 "height":  5.2,
+                                 "widthReference":  "screen_height",
+                                 "heightReference":  "screen_height",
+                                 "texture":  "kyubey_ui:textures/gui/log.png",
+                                 "hoverTexture":  "kyubey_ui:textures/gui/log_hover.png"
+                             },
+                             {
+                                 "type":  "fastForward",
+                                 "x":  -47.4,
+                                 "y":  -5.7,
+                                 "width":  5.2,
+                                 "height":  5.2,
+                                 "widthReference":  "screen_height",
+                                 "heightReference":  "screen_height",
+                                 "texture":  "kyubey_ui:textures/gui/skip.png",
+                                 "hoverTexture":  "kyubey_ui:textures/gui/skip_hover.png"
+                             },
+                             {
+                                 "type":  "autoPlay",
+                                 "x":  -51.8,
+                                 "y":  -5.7,
+                                 "width":  5.2,
+                                 "height":  5.2,
+                                 "widthReference":  "screen_height",
+                                 "heightReference":  "screen_height",
+                                 "texture":  "kyubey_ui:textures/gui/auto.png",
+                                 "hoverTexture":  "kyubey_ui:textures/gui/auto_hover.png"
+                             }
+                         ]
+}

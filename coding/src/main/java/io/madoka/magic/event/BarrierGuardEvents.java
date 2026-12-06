@@ -55,7 +55,7 @@ public final class BarrierGuardEvents {
             return;
         }
         String theme = MadokaDimensions.barrierTheme(player.level().dimension());
-        if (!BarrierScenes.hasScene(theme)) {
+        if (!BarrierScenes.usesVoidRescue(theme)) {
             return;
         }
         var saved = MadokaSavedData.get(player.serverLevel());

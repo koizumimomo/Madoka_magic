@@ -2,6 +2,7 @@ package io.madoka.magic.dimension;
 
 import io.madoka.magic.entity.BarrierPropEntity;
 import io.madoka.magic.entity.BarrierTreeEntity;
+import io.madoka.magic.entity.WitchTypes;
 import io.madoka.magic.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 结界场景生成（首个样张：蝴蝶的魔女 sacrifice，虚空悬浮风格）。
@@ -58,12 +60,58 @@ public final class BarrierScenes {
 
     /** 该主题是否已有场景生成。 */
     public static boolean hasScene(String theme) {
+        return usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
+                || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme);
+    }
+
+    /** 这些灾变场景先放守卫，玩家踏入竞技场后才生成首领。 */
+    public static boolean hasDelayedBoss(String theme) {
+        return IgnisBarrierScene.THEME.equals(theme) || EnderGuardianBarrierScene.THEME.equals(theme);
+    }
+
+    /** 只在玩家踏入竞技场时返回首领点，由调用方先验证遭遇的待生成标记。 */
+    public static BlockPos delayedBossPoint(BlockPos arena, String theme, Vec3 player) {
+        if (IgnisBarrierScene.THEME.equals(theme) && IgnisBarrierScene.isInsideArena(arena, player)) {
+            return IgnisBarrierScene.bossPoint(arena);
+        }
+        if (EnderGuardianBarrierScene.THEME.equals(theme) && EnderGuardianBarrierScene.isInsideArena(arena, player)) {
+            return EnderGuardianBarrierScene.bossPoint(arena);
+        }
+        return null;
+    }
+
+    /** 封闭洞穴不走悬浮场景的坠落救援。 */
+    public static boolean usesVoidRescue(String theme) {
         return SAMPLE_THEME.equals(theme) || TAKE_THEME.equals(theme);
     }
 
-    /** 玩家进入点：有场景的主题落在出生平台中心，其余保持旧的竞技场北侧 16 格。 */
+    /** 检查该遭遇是否建过晶洞；旧版还在进行的平地遭遇继续走原逻辑。 */
+    public static boolean hasEnclosedArena(ServerLevel level, BlockPos arena, String theme) {
+        return AmethystCrabBarrierScene.THEME.equals(theme) && AmethystCrabBarrierScene.isBuilt(level, arena);
+    }
+
+    public static BlockPos enclosedArenaPoint(BlockPos arena) {
+        return AmethystCrabBarrierScene.arenaPoint(arena);
+    }
+
+    public static BlockPos entryPoint(ServerLevel level, String theme, BlockPos arena) {
+        if (IgnisBarrierScene.THEME.equals(theme) && IgnisBarrierScene.isBuilt(level, arena)) {
+            return IgnisBarrierScene.playerPoint(arena);
+        }
+        if (EnderGuardianBarrierScene.THEME.equals(theme) && EnderGuardianBarrierScene.isBuilt(level, arena)) {
+            return EnderGuardianBarrierScene.playerPoint(arena);
+        }
+        if (hasEnclosedArena(level, arena, theme)) {
+            return AmethystCrabBarrierScene.playerPoint(arena);
+        }
+        BlockPos start = spawnPoint(theme, arena);
+        level.getChunkAt(start);
+        return start.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ()));
+    }
+
+    /** 开放场景的出生平台中心，其余保持旧的竞技场北侧 16 格。 */
     public static BlockPos spawnPoint(String theme, BlockPos arena) {
-        return hasScene(theme) ? arena.offset(0, 0, -SPAWN_OFFSET) : arena.offset(0, 0, -16);
+        return usesVoidRescue(theme) ? arena.offset(0, 0, -SPAWN_OFFSET) : arena.offset(0, 0, -16);
     }
 
     /** 出生平台表面的 y：蝶之结界悬浮在高空，索取结界贴着蜜脾平原（高出 2 格）。 */
@@ -81,7 +129,23 @@ public final class BarrierScenes {
         if (!hasScene(theme)) {
             return;
         }
+        if (WitchTypes.MERMAID.equals(theme)) {
+            MermaidBarrierScene.apply(level, anchor);
+            return;
+        }
+        if (IgnisBarrierScene.THEME.equals(theme)) {
+            IgnisBarrierScene.apply(level, anchor);
+            return;
+        }
+        if (EnderGuardianBarrierScene.THEME.equals(theme)) {
+            EnderGuardianBarrierScene.apply(level, anchor);
+            return;
+        }
         long seed = level.getSeed() ^ level.dimension().location().hashCode() * 31L ^ 0x5A1F1CEL;
+        if (AmethystCrabBarrierScene.THEME.equals(theme)) {
+            AmethystCrabBarrierScene.apply(level, anchor, seed);
+            return;
+        }
         if (TAKE_THEME.equals(theme)) {
             TakeBarrierScene.apply(level, anchor, seed);
             BlockPos spawn = anchor.offset(0, 0, -SPAWN_OFFSET);

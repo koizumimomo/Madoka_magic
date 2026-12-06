@@ -5,6 +5,7 @@ import io.madoka.magic.compat.CataclysmCompat;
 import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MadokaSavedData;
 import io.madoka.magic.data.PlayerMadokaData;
+import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import io.madoka.magic.entity.WitchPortalEntity;
@@ -64,7 +65,8 @@ public class PortalEvents {
             if (run == null || run.defeated()) {
                 return;
             }
-            BlockPos exit = exitPosition(level, run.arena());
+            BlockPos exit = BarrierScenes.hasEnclosedArena(level, run.arena(), theme)
+                    ? BarrierScenes.enclosedArenaPoint(run.arena()) : exitPosition(level, run.arena());
             saved.defeatEncounter(id, exit);
             closeEntrance(level.getServer(), saved, run.owner(), id);
             if (saved.hasVisitors(id)) {
@@ -167,6 +169,15 @@ public class PortalEvents {
             if (previous != null) {
                 leave(previous, player);
             }
+        }
+    }
+
+    /** 只有已登记入场且活着的玩家能唤醒本场待生成的首领；旁观者不触发。 */
+    @SubscribeEvent
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player
+                && player.isAlive() && !player.isSpectator()) {
+            WitchPortalEntity.trySpawnPendingBoss(player);
         }
     }
 

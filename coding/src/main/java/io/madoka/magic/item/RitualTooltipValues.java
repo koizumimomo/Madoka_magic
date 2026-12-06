@@ -15,6 +15,6 @@ public final class RitualTooltipValues {
 
     public static double seedPurification(Level level) {
         return level != null && level.isClientSide && Double.isFinite(seedPurification)
-                ? seedPurification : MadokaConfig.SEED_TAINT_PER_DURABILITY.get();
+                ? seedPurification : MadokaConfig.SEED_CLEANSE_BASE.get();
     }
 }
