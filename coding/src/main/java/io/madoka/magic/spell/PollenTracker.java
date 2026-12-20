@@ -89,7 +89,7 @@ public final class PollenTracker {
                 entries.remove(entry.target, entry);
                 continue;
             }
-            if (entry.target.hurt(level.damageSources().playerAttack(caster),
+            if (entry.target.hurt(MadokaDamage.magicBurst(caster),
                     (float) MadokaMath.finalDamage(caster, entry.damage))) {
                 DevotionVisuals.pollen(entry.target);
             }

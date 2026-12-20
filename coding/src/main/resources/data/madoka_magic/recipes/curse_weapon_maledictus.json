@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_maledictus"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "maledictus"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_maledictus"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

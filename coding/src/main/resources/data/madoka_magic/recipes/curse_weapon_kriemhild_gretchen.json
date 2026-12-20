@@ -8,11 +8,7 @@
   ],
   "ingredients": [
     {
-      "type": "forge:partial_nbt",
-      "item": "madoka_magic:grief_seed",
-      "nbt": {
-        "theme": "kriemhild_gretchen"
-      }
+      "item": "madoka_magic:grief_seed_kriemhild_gretchen"
     }
   ],
   "catalyst": {

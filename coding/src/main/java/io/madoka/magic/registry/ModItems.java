@@ -46,11 +46,8 @@ public final class ModItems {
     public static final RegistryObject<Item> SOUL_GEM =
             ITEMS.register("soul_gem", () -> new SoulGemItem(new Item.Properties().stacksTo(1).fireResistant()));
 
-    public static final RegistryObject<Item> GRIEF_SEED =
-            ITEMS.register("grief_seed", () -> new GriefSeedItem(new Item.Properties().durability(GRIEF_SEED_DURABILITY)));
-
     public static final Map<String, RegistryObject<Item>> CONTRACTS = registerVariants("contract_",
-            List.of("sacrifice", "take", "atonement"),
+            List.of("sacrifice", "take", "atonement", "idol"),
             theme -> new ContractItem(new Item.Properties().stacksTo(1), theme));
 
     /** Curios 是可选前置：没装就跳过咒具注册，避免 ICurioItem 类加载失败。 */
@@ -79,6 +76,7 @@ public final class ModItems {
     public static final RegistryObject<Item> WISH_BLACK_TULIP = ITEMS.register("wish_black_tulip", WishMaterialItem::new);
     public static final RegistryObject<Item> WISH_HONEY_BOTTLE = ITEMS.register("wish_honey_bottle", WishMaterialItem::new);
     public static final RegistryObject<Item> WISH_ERYNGIUM = ITEMS.register("wish_eryngium", WishMaterialItem::new);
+    public static final RegistryObject<Item> WISH_RED_ROSE = ITEMS.register("wish_red_rose", WishMaterialItem::new);
 
     public static final Map<String, RegistryObject<Item>> GRIEF_SEEDS = registerVariants("grief_seed_",
             List.of("sacrifice", "take", "atonement", "homulilly",

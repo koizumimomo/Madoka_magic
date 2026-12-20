@@ -5,6 +5,7 @@ import io.madoka.magic.spell.SpellRegistry;
 import io.madoka.magic.data.MagicalGirl;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -36,7 +37,19 @@ final class MagicalGirlSkillsScreen extends Screen {
         bottom = height - top;
         addRenderableWidget(Button.builder(Component.translatable("screen.madoka_magic.info.back_to_profile"), button -> onClose())
                 .bounds(width / 2 - 48, bottom - 24, 96, 18).build());
+        if ("idol".equals(ClientMadokaState.getThemeId()) && ClientMadokaState.getTheme() != null) {
+            addRenderableWidget(Button.builder(titleToggleLabel(), button -> {
+                        ClientIdolState.toggleJapaneseTitles();
+                        button.setMessage(titleToggleLabel());
+                    })
+                    .tooltip(Tooltip.create(Component.translatable("screen.madoka_magic.info.idol_title_toggle")))
+                    .bounds(left + panelWidth - 72, top + 4, 64, 16).build());
+        }
         SkillDetails.refresh();
+    }
+
+    private static Component titleToggleLabel() {
+        return Component.literal(ClientIdolState.japaneseTitles() ? "日本語" : "EN");
     }
 
     @Override
@@ -87,7 +100,7 @@ final class MagicalGirlSkillsScreen extends Screen {
         boolean unlocked = !active || ClientMadokaState.getUnlockedSpells().contains(spell.id());
         int textX = x + 26;
         graphics.blit(spell.icon(), x + 1, y + 2, 20, 20, 0, 0, 32, 32, 32, 32);
-        graphics.drawString(font, Component.translatable(spell.nameKey()), textX, y + 2, 0xFFFFFF);
+        graphics.drawString(font, SkillNames.of(spell), textX, y + 2, 0xFFFFFF);
         String status = "screen.madoka_magic.info." + (!active ? "passive_status" : unlocked ? "unlocked" : "locked")
                 + (ClientMadokaState.isWitchPath() ? ".witch" : "");
         int lineY = drawWrapped(graphics, Component.translatable(status, purity), textX, y + 14,

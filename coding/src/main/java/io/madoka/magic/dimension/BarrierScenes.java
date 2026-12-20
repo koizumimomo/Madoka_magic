@@ -61,23 +61,42 @@ public final class BarrierScenes {
     /** 该主题是否已有场景生成。 */
     public static boolean hasScene(String theme) {
         return usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
-                || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme);
+                || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme)
+                || WitherBarrierScene.THEME.equals(theme);
     }
 
-    /** 这些灾变场景先放守卫，玩家踏入竞技场后才生成首领。 */
+    /** 踏入竞技场后才生成首领；有前厅守卫的主题会先放守卫。 */
     public static boolean hasDelayedBoss(String theme) {
-        return IgnisBarrierScene.THEME.equals(theme) || EnderGuardianBarrierScene.THEME.equals(theme);
+        return SieglindeCourt.THEME.equals(theme) || BrunhildeCaldera.THEME.equals(theme)
+                || AnnegretTeaParty.THEME.equals(theme)
+                || IgnisBarrierScene.THEME.equals(theme) || EnderGuardianBarrierScene.THEME.equals(theme)
+                || NetheriteMonstrosityBarrierScene.THEME.equals(theme) || HarbingerBarrierScene.THEME.equals(theme)
+                || MaledictusBarrierScene.THEME.equals(theme) || RelicCourt.forTheme(theme) != null;
     }
 
     /** 只在玩家踏入竞技场时返回首领点，由调用方先验证遭遇的待生成标记。 */
     public static BlockPos delayedBossPoint(BlockPos arena, String theme, Vec3 player) {
+        if (SieglindeCourt.THEME.equals(theme)) return SieglindeCourt.trigger(arena, player);
+        if (BrunhildeCaldera.THEME.equals(theme)) return BrunhildeCaldera.trigger(arena, player);
+        if (AnnegretTeaParty.THEME.equals(theme)) return AnnegretTeaParty.trigger(arena, player);
         if (IgnisBarrierScene.THEME.equals(theme) && IgnisBarrierScene.isInsideArena(arena, player)) {
             return IgnisBarrierScene.bossPoint(arena);
         }
         if (EnderGuardianBarrierScene.THEME.equals(theme) && EnderGuardianBarrierScene.isInsideArena(arena, player)) {
             return EnderGuardianBarrierScene.bossPoint(arena);
         }
-        return null;
+        if (NetheriteMonstrosityBarrierScene.THEME.equals(theme)
+                && NetheriteMonstrosityBarrierScene.isInsideArena(arena, player)) {
+            return NetheriteMonstrosityBarrierScene.bossPoint(arena);
+        }
+        if (HarbingerBarrierScene.THEME.equals(theme) && HarbingerBarrierScene.isInsideArena(arena, player)) {
+            return HarbingerBarrierScene.bossPoint(arena);
+        }
+        if (MaledictusBarrierScene.THEME.equals(theme) && MaledictusBarrierScene.isInsideArena(arena, player)) {
+            return MaledictusBarrierScene.bossPoint(arena);
+        }
+        RelicCourt court = RelicCourt.forTheme(theme);
+        return court == null ? null : court.trigger(arena, player);
     }
 
     /** 封闭洞穴不走悬浮场景的坠落救援。 */
@@ -85,25 +104,95 @@ public final class BarrierScenes {
         return SAMPLE_THEME.equals(theme) || TAKE_THEME.equals(theme);
     }
 
-    /** 检查该遭遇是否建过晶洞；旧版还在进行的平地遭遇继续走原逻辑。 */
-    public static boolean hasEnclosedArena(ServerLevel level, BlockPos arena, String theme) {
-        return AmethystCrabBarrierScene.THEME.equals(theme) && AmethystCrabBarrierScene.isBuilt(level, arena);
+    /** 每次进入都要重放 apply 的主题：虚空场景重建出生台，wither 修补出生台。 */
+    public static boolean rebuildsOnEntry(String theme) {
+        return usesVoidRescue(theme) || WitherBarrierScene.THEME.equals(theme);
     }
 
-    public static BlockPos enclosedArenaPoint(BlockPos arena) {
-        return AmethystCrabBarrierScene.arenaPoint(arena);
+    /** 检查该遭遇是否已有封闭场地；旧版还在进行的平地遭遇继续走原逻辑。 */
+    public static boolean hasEnclosedArena(ServerLevel level, BlockPos arena, String theme) {
+        if (AmethystCrabBarrierScene.THEME.equals(theme) && AmethystCrabBarrierScene.isBuilt(level, arena)) {
+            return true;
+        }
+        return WitherBarrierScene.THEME.equals(theme) && WitherBarrierScene.isBuilt(level, arena);
+    }
+
+    public static BlockPos enclosedArenaPoint(BlockPos arena, String theme) {
+        return WitherBarrierScene.THEME.equals(theme)
+                ? WitherBarrierScene.arenaFloorPoint(arena) : AmethystCrabBarrierScene.arenaPoint(arena);
+    }
+
+    /** 封顶版人鱼舞台的脚底坐标；旧遭遇没有新标记，仍使用原高度算法。 */
+    public static BlockPos mermaidStagePoint(ServerLevel level, BlockPos arena, String theme) {
+        return WitchTypes.MERMAID.equals(theme) && MermaidBarrierScene.isBuilt(level, arena)
+                ? MermaidBarrierScene.stagePoint(level, arena) : null;
+    }
+
+    /** 屋顶下的出口不能用高度图；未改造的旧遭遇仍由调用方使用原出口算法。 */
+    public static BlockPos fixedExitPoint(ServerLevel level, BlockPos arena, String theme) {
+        if (SieglindeCourt.THEME.equals(theme) && SieglindeCourt.built(level, arena)) {
+            return SieglindeCourt.center(arena);
+        }
+        if (BrunhildeCaldera.THEME.equals(theme) && BrunhildeCaldera.built(level, arena)) {
+            return BrunhildeCaldera.center(arena);
+        }
+        if (AnnegretTeaParty.THEME.equals(theme) && AnnegretTeaParty.built(level, arena)) {
+            return AnnegretTeaParty.center(arena);
+        }
+        BlockPos mermaidStage = mermaidStagePoint(level, arena, theme);
+        if (mermaidStage != null) {
+            return mermaidStage;
+        }
+        if (HarbingerBarrierScene.THEME.equals(theme) && HarbingerBarrierScene.isBuilt(level, arena)) {
+            return HarbingerBarrierScene.exitPoint(arena);
+        }
+        if (MaledictusBarrierScene.THEME.equals(theme) && MaledictusBarrierScene.isBuilt(level, arena)) {
+            return MaledictusBarrierScene.exitPoint(arena);
+        }
+        RelicCourt court = RelicCourt.forTheme(theme);
+        if (court != null && court.built(level, arena)) return court.exit(arena);
+        return hasEnclosedArena(level, arena, theme) ? enclosedArenaPoint(arena, theme) : null;
     }
 
     public static BlockPos entryPoint(ServerLevel level, String theme, BlockPos arena) {
+        if (SieglindeCourt.THEME.equals(theme) && SieglindeCourt.built(level, arena)) {
+            return SieglindeCourt.entry(arena);
+        }
+        if (BrunhildeCaldera.THEME.equals(theme) && BrunhildeCaldera.built(level, arena)) {
+            return BrunhildeCaldera.entry(arena);
+        }
+        if (AnnegretTeaParty.THEME.equals(theme) && AnnegretTeaParty.built(level, arena)) {
+            return AnnegretTeaParty.entry(arena);
+        }
+        BlockPos mermaidStage = mermaidStagePoint(level, arena, theme);
+        if (mermaidStage != null) {
+            return mermaidStage.north(16);
+        }
         if (IgnisBarrierScene.THEME.equals(theme) && IgnisBarrierScene.isBuilt(level, arena)) {
             return IgnisBarrierScene.playerPoint(arena);
         }
         if (EnderGuardianBarrierScene.THEME.equals(theme) && EnderGuardianBarrierScene.isBuilt(level, arena)) {
             return EnderGuardianBarrierScene.playerPoint(arena);
         }
+        if (NetheriteMonstrosityBarrierScene.THEME.equals(theme) && NetheriteMonstrosityBarrierScene.isBuilt(level, arena)) {
+            return NetheriteMonstrosityBarrierScene.playerPoint(arena);
+        }
+        if (HarbingerBarrierScene.THEME.equals(theme) && HarbingerBarrierScene.isBuilt(level, arena)) {
+            return HarbingerBarrierScene.playerPoint(arena);
+        }
+        if (MaledictusBarrierScene.THEME.equals(theme) && MaledictusBarrierScene.isBuilt(level, arena)) {
+            return MaledictusBarrierScene.playerPoint(arena);
+        }
+        if (WitherBarrierScene.THEME.equals(theme) && WitherBarrierScene.isBuilt(level, arena)) {
+            BlockPos start = WitherBarrierScene.playerPoint(arena);
+            level.getChunkAt(start);
+            return start;
+        }
         if (hasEnclosedArena(level, arena, theme)) {
             return AmethystCrabBarrierScene.playerPoint(arena);
         }
+        RelicCourt court = RelicCourt.forTheme(theme);
+        if (court != null && court.built(level, arena)) return court.entry(arena);
         BlockPos start = spawnPoint(theme, arena);
         level.getChunkAt(start);
         return start.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ()));
@@ -114,7 +203,7 @@ public final class BarrierScenes {
         return usesVoidRescue(theme) ? arena.offset(0, 0, -SPAWN_OFFSET) : arena.offset(0, 0, -16);
     }
 
-    /** 出生平台表面的 y：蝶之结界悬浮在高空，索取结界贴着蜜脾平原（高出 2 格）。 */
+    /** 出生平台表面的 y：蝶之结界悬浮在大石柱顶端，索取结界贴着蜜脾平原（高出 2 格）。 */
     static int spawnSurfaceY(String theme) {
         return TAKE_THEME.equals(theme) ? DECK_Y + 2 : SPAWN_Y;
     }
@@ -124,9 +213,39 @@ public final class BarrierScenes {
         return arena.offset(0, spawnSurfaceY(theme) + 1, -SPAWN_OFFSET);
     }
 
+    /** 使魔生成环半径；wither 场景的竞技场外有一圈窄环。 */
+    public static double familiarRingRadius(String theme) {
+        return WitherBarrierScene.THEME.equals(theme) ? 25.0D : 12.0D;
+    }
+
+    /** 使魔落点是否允许：wither 跳过竞技场北侧主路走廊。 */
+    public static boolean familiarPositionAllowed(String theme, BlockPos arena, int x, int z) {
+        if (!WitherBarrierScene.THEME.equals(theme)) {
+            return true;
+        }
+        return !(Math.abs(x - arena.getX()) <= 4 && z < arena.getZ() - 8);
+    }
+
     /** 幂等构建某场遭遇的结界场景；尚未实现场景的主题直接返回。 */
     public static void apply(ServerLevel level, BlockPos anchor, String theme) {
         if (!hasScene(theme)) {
+            return;
+        }
+        if (SieglindeCourt.THEME.equals(theme)) {
+            SieglindeCourt.build(level, anchor);
+            return;
+        }
+        if (BrunhildeCaldera.THEME.equals(theme)) {
+            BrunhildeCaldera.build(level, anchor);
+            return;
+        }
+        if (AnnegretTeaParty.THEME.equals(theme)) {
+            AnnegretTeaParty.build(level, anchor);
+            return;
+        }
+        if (WitherBarrierScene.THEME.equals(theme)) {
+            long sceneSeed = level.getSeed() ^ level.dimension().location().hashCode() * 31L ^ 0x57495448L;
+            WitherBarrierScene.apply(level, anchor, sceneSeed);
             return;
         }
         if (WitchTypes.MERMAID.equals(theme)) {
@@ -139,6 +258,23 @@ public final class BarrierScenes {
         }
         if (EnderGuardianBarrierScene.THEME.equals(theme)) {
             EnderGuardianBarrierScene.apply(level, anchor);
+            return;
+        }
+        if (NetheriteMonstrosityBarrierScene.THEME.equals(theme)) {
+            NetheriteMonstrosityBarrierScene.apply(level, anchor);
+            return;
+        }
+        if (HarbingerBarrierScene.THEME.equals(theme)) {
+            HarbingerBarrierScene.apply(level, anchor);
+            return;
+        }
+        if (MaledictusBarrierScene.THEME.equals(theme)) {
+            MaledictusBarrierScene.apply(level, anchor);
+            return;
+        }
+        RelicCourt court = RelicCourt.forTheme(theme);
+        if (court != null) {
+            court.build(level, anchor);
             return;
         }
         long seed = level.getSeed() ^ level.dimension().location().hashCode() * 31L ^ 0x5A1F1CEL;

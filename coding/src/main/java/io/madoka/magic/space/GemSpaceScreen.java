@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -58,7 +59,6 @@ final class GemSpaceScreen extends AbstractContainerScreen<GemSpaceMenu> {
     private Button recovery;
     private Button deposit;
     private Button craftSettings;
-    private Button craftAmount;
     private Button destination;
     private boolean craftSettingsOpen;
     private Button feeding;
@@ -145,13 +145,9 @@ final class GemSpaceScreen extends AbstractContainerScreen<GemSpaceMenu> {
                         updateCraftSettings();
                     }, ItemStack.EMPTY, null, () -> craftSettingsOpen));
             craftSettings.setTooltip(Tooltip.create(text("craft.hint")));
-            // 展开区放在工作台下方；第三排格子至 y=110，按钮从 y=116 开始。
-            craftAmount = themedButton(SIDEBAR_X, 116, 26, 17, craftAmountLabel(), button -> {
-                menu.cycleCraftAmount();
-                updateCraftSettings();
-            }, ItemStack.EMPTY, null, false);
-            destination = themedButton(SIDEBAR_X + 28, 116, SIDEBAR_WIDTH - 28, 17, craftDestination(), button -> {
-                menu.setCraftToStorage(!menu.craftToStorage());
+            // 此处只保留默认去向；数量在每次的合成链窗口里输入。
+            destination = themedButton(SIDEBAR_X, 116, SIDEBAR_WIDTH, 17, craftDestination(), button -> {
+                menu.craftToStorage = !menu.craftToStorage;
                 updateCraftSettings();
             }, ItemStack.EMPTY, null, false);
             destination.setTooltip(Tooltip.create(text("craft.hint")));
@@ -451,20 +447,13 @@ final class GemSpaceScreen extends AbstractContainerScreen<GemSpaceMenu> {
     }
 
     private void updateCraftSettings() {
-        craftAmount.visible = craftSettingsOpen;
         destination.visible = craftSettingsOpen;
-        craftAmount.setMessage(craftAmountLabel());
         destination.setMessage(craftDestination());
-        craftAmount.setTooltip(Tooltip.create(text("craft.batch_hint", menu.craftAmount())));
-        if (!craftSettingsOpen && (getFocused() == craftAmount || getFocused() == destination)) setFocused(null);
+        if (!craftSettingsOpen && getFocused() == destination) setFocused(null);
     }
 
     private Component craftDestination() {
-        return text(menu.craftToStorage() ? "craft.to_storage" : "craft.to_inventory");
-    }
-
-    private Component craftAmountLabel() {
-        return text("craft.amount", menu.craftAmount());
+        return text(menu.craftToStorage ? "craft.to_storage" : "craft.to_inventory");
     }
 
     private void send(int action, int mode) {
@@ -764,6 +753,19 @@ final class GemSpaceScreen extends AbstractContainerScreen<GemSpaceMenu> {
         return index < matches.length ? matches[index] : -1;
     }
 
+    /** 把虚拟仓库格交给 JEI，物品和坐标与当前筛选、滚动后的画面一致。 */
+    StorageHover storageHoverAt(double mouseX, double mouseY) {
+        if (!menu.getCarried().isEmpty()) return null;
+        refreshView();
+        int cell = cellAt(mouseX, mouseY);
+        int index = entryIndex(cell);
+        if (index < 0) return null;
+        return new StorageHover(displayedView.entries().get(index).item(),
+                new Rect2i(leftPos + gridX(cell), topPos + gridY(cell), CELL_SIZE, CELL_SIZE));
+    }
+
+    record StorageHover(ItemStack stack, Rect2i area) {}
+
     private int maxScrollRow() {
         return Math.max(0, (matches.length + COLUMNS - 1) / COLUMNS - ROWS);
     }
@@ -870,9 +872,14 @@ final class GemSpaceScreen extends AbstractContainerScreen<GemSpaceMenu> {
         int cell = cellAt(mouseX, mouseY);
         if (cell >= 0 && (button == 0 || button == 1)) {
             setFocused(null);
-            int index = entryIndex(cell);
-            if (index >= 0) send(index, hasShiftDown() ? 2 : button);
-            else if (!displayedView.recovery() && !menu.getCarried().isEmpty()) send(GemSpaceMenu.DEPOSIT, 0);
+            refreshView();
+            if (!displayedView.recovery() && !menu.getCarried().isEmpty()) {
+                // 仓库格只是视图；有物品在鼠标上时，点击任何一格都存入主仓。
+                send(GemSpaceMenu.DEPOSIT, 0);
+            } else {
+                int index = entryIndex(cell);
+                if (index >= 0) send(index, hasShiftDown() ? 2 : button);
+            }
             return true;
         }
         if (overFeed(mouseX, mouseY)) {

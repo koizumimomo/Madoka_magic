@@ -1,0 +1,26 @@
+{
+  "type": "madoka_magic:idol_cadenza",
+  "active": true,
+  "name_key": "spell.madoka_magic.idol_cadenza",
+  "desc_key": "spell.madoka_magic.idol_cadenza.desc",
+  "icon": "madoka_magic:textures/gui/spells/idol_cadenza.png",
+  "cooldown": 20,
+  "mana_cost": 24.0,
+  "taint_on_cast": 0.5,
+  "unlock_level": 10,
+  "parameters": {
+    "small_ratio": 0.6,
+    "small_radius": 3.0,
+    "small_waves": 2.0,
+    "small_interval_ticks": 5.0,
+    "medium_ratio": 0.95,
+    "medium_radius": 3.5,
+    "medium_waves": 3.0,
+    "medium_interval_ticks": 8.0,
+    "final_ratio": 2.1,
+    "final_radius": 7.5,
+    "final_per_viewer": 0.25,
+    "final_delay_ticks": 12.0,
+    "vertical_reach": 2.5
+  }
+}

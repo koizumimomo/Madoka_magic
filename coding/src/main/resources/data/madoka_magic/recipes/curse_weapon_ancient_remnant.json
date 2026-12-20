@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_ancient_remnant"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "ancient_remnant"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_ancient_remnant"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

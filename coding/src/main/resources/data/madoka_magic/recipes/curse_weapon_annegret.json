@@ -8,11 +8,7 @@
   ],
   "ingredients": [
     {
-      "type": "forge:partial_nbt",
-      "item": "madoka_magic:grief_seed",
-      "nbt": {
-        "theme": "annegret"
-      }
+      "item": "madoka_magic:grief_seed_annegret"
     }
   ],
   "catalyst": {

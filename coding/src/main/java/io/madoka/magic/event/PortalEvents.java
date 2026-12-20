@@ -65,8 +65,10 @@ public class PortalEvents {
             if (run == null || run.defeated()) {
                 return;
             }
-            BlockPos exit = BarrierScenes.hasEnclosedArena(level, run.arena(), theme)
-                    ? BarrierScenes.enclosedArenaPoint(run.arena()) : exitPosition(level, run.arena());
+            BlockPos exit = BarrierScenes.fixedExitPoint(level, run.arena(), theme);
+            if (exit == null) {
+                exit = exitPosition(level, run.arena());
+            }
             saved.defeatEncounter(id, exit);
             closeEntrance(level.getServer(), saved, run.owner(), id);
             if (saved.hasVisitors(id)) {

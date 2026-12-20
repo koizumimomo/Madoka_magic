@@ -109,7 +109,7 @@ final class SpellWheelScreen extends Screen {
         int y = sidePanel ? Math.max(4, cy - panelHeight / 2) : Math.max(4, cy - radius - panelHeight - 4);
         graphics.fill(x, y, x + panelWidth, y + panelHeight, 0xE7946F9D);
         graphics.fill(x + 1, y + 1, x + panelWidth - 1, y + panelHeight - 1, 0xF4231B30);
-        graphics.drawString(font, Component.translatable(spell.nameKey()), x + 8, y + 7, 0xFFFFFF);
+        graphics.drawString(font, SkillNames.of(spell), x + 8, y + 7, 0xFFFFFF);
         for (int index = 0; index < lines.size(); index++) {
             graphics.drawString(font, lines.get(index), x + 8, y + 19 + 11 * index, 0xDFD6EC);
         }

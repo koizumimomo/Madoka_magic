@@ -4,9 +4,9 @@ import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MadokaSavedData;
 import io.madoka.magic.dimension.MadokaDimensions;
+import io.madoka.magic.dimension.WitherBarrierScene;
 import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.item.GriefSeedItem;
-import io.madoka.magic.registry.ModBlocks;
 import io.madoka.magic.registry.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,7 +20,6 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -51,7 +50,7 @@ public final class MourningWitchCombat {
     private static final double MIN_FOOTPRINT_SPACING = 0.9D;
     private static final double ARENA_REACH_MARGIN = 8.0D;
     private static final int ROSE_COUNT = 8;
-    private static final int ROSE_SCATTER_RADIUS = 22;
+    private static final int ROSE_SCATTER_RADIUS = 40;
     private static final String BLUE_SKULL_READY = "madoka_blue_skull_ready";
     private static final String ROSES_PLANTED = "madoka_mourning_roses_planted";
     private static final Map<WitherBoss, MourningWitchCombat> COMBAT = new WeakHashMap<>();
@@ -222,11 +221,10 @@ public final class MourningWitchCombat {
     }
 
     private static void plantRoses(ServerLevel level, WitherBoss witch, BlockPos anchor) {
-        var floor = ModBlocks.BARRIER_FLOORS.get(WitchTypes.WITHER).block().get();
         var random = witch.getRandom();
         var planted = new ArrayList<BlockPos>(ROSE_COUNT);
         BlockPos arrival = anchor.offset(0, 0, -16);
-        for (int i = 0; i < ROSE_COUNT * 10 && planted.size() < ROSE_COUNT; i++) {
+        for (int i = 0; i < ROSE_COUNT * 16 && planted.size() < ROSE_COUNT; i++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
             double radius = 7.0D + random.nextDouble() * (ROSE_SCATTER_RADIUS - 7.0D);
             BlockPos column = anchor.offset((int) Math.round(Math.cos(angle) * radius), 0,
@@ -234,9 +232,10 @@ public final class MourningWitchCombat {
             if (column.distSqr(arrival) < 25.0D || !level.hasChunkAt(column)) {
                 continue;
             }
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+            int y = WitherBarrierScene.roseGroundY(level, anchor, column.getX(), column.getZ());
             BlockPos flower = column.atY(y);
-            if (!level.isEmptyBlock(flower) || !level.getBlockState(flower.below()).is(floor)
+            if (!level.isEmptyBlock(flower) || !WitherBarrierScene.isRoseGround(level, anchor, flower)
+                    || WitherBarrierScene.isRoseExcluded(anchor, flower)
                     || planted.stream().anyMatch(other -> other.distSqr(flower) < 25.0D)) {
                 continue;
             }

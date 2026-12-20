@@ -1,0 +1,16 @@
+{
+  "type": "madoka_magic:idol_cheer",
+  "active": false,
+  "name_key": "spell.madoka_magic.idol_cheer",
+  "desc_key": "spell.madoka_magic.idol_cheer.desc",
+  "icon": "madoka_magic:textures/gui/spells/idol_cheer.png",
+  "cooldown": 0,
+  "mana_cost": 0.0,
+  "taint_on_cast": 0.0,
+  "unlock_level": 10,
+  "parameters": {
+    "max_cheer": 100.0,
+    "cheer_per_viewer": 1.0,
+    "viewer_soft_cap": 20.0
+  }
+}

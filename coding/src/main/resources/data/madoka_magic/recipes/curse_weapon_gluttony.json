@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_gluttony"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "gluttony"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_gluttony"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

@@ -1,0 +1,39 @@
+{
+  "name": "偶像",
+  "translation_key": "madoka_magic.magical_girl.idol",
+  "classification": "爱恶型",
+  "role": "舞台爆发型",
+  "primary_color": "#E56593",
+  "secondary_color": "#1B0E18",
+  "element": "red_rose",
+  "school": "holy",
+  "mana_max": 110,
+  "tone": "casual",
+  "damage_dealt": 1.0,
+  "damage_taken": 1.0,
+  "taint_rate": 1.0,
+  "mana_gain": 1.1,
+  "contract_material": "madoka_magic:wish_red_rose",
+  "witch_dimension": "madoka_magic:witch_idol",
+  "skills": [
+    "idol_cadenza",
+    "idol_finale"
+  ],
+  "passives": [
+    "idol_spotlight",
+    "idol_gaze",
+    "idol_cheer",
+    "obsession",
+    "ember"
+  ],
+  "planned_skills": [],
+  "growth": {"mana_regen_per_step": 0.04},
+  "witch_form": {
+    "health_bonus": 16,
+    "attack_bonus": 3,
+    "armor_bonus": 4,
+    "speed_bonus": 0.015,
+    "skills": ["idol_cadenza", "idol_finale"],
+    "passives": ["idol_spotlight", "idol_gaze", "idol_cheer"]
+  }
+}

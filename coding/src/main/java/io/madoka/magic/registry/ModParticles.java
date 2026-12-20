@@ -25,6 +25,7 @@ public final class ModParticles {
         Take.values();
         Witch.values();
         CircleStreak.values();
+        Idol.values();
         TYPES.register(bus);
     }
 
@@ -89,6 +90,28 @@ public final class ModParticles {
         private final RegistryObject<SimpleParticleType> particle;
 
         Witch(String id) {
+            particle = TYPES.register(id, () -> new SimpleParticleType(false));
+        }
+
+        public SimpleParticleType get() {
+            return particle.get();
+        }
+    }
+
+    /** 偶像主题：聚光、目光标记、喝彩、玫瑰花瓣、谢幕、星辉，以及魔女形态的黑紫系列。 */
+    public enum Idol {
+        SPOTLIGHT("idol_spotlight"), SPOTLIGHT_LOOP("idol_spotlight_loop"), SPOTLIGHT_RING("idol_spotlight_ring"),
+        MARK("idol_mark"), MARK_FADE("idol_mark_fade"), APPLAUSE("idol_applause"), PETAL("idol_petal"),
+        FINALE("idol_finale"), MOTE("idol_mote"), MOTE_LOOP("idol_mote_loop"),
+        WITCH_SPOTLIGHT("idol_witch_spotlight"), WITCH_SPOTLIGHT_LOOP("idol_witch_spotlight_loop"),
+        WITCH_SPOTLIGHT_RING("idol_witch_spotlight_ring"), WITCH_MARK("idol_witch_mark"),
+        WITCH_MARK_FADE("idol_witch_mark_fade"), WITCH_APPLAUSE("idol_witch_applause"),
+        WITCH_PETAL("idol_witch_petal"), WITCH_FINALE("idol_witch_finale"), WITCH_MOTE("idol_witch_mote"),
+        WITCH_MOTE_LOOP("idol_witch_mote_loop");
+
+        private final RegistryObject<SimpleParticleType> particle;
+
+        Idol(String id) {
             particle = TYPES.register(id, () -> new SimpleParticleType(false));
         }
 

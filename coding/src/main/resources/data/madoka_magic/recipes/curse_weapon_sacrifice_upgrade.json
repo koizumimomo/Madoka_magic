@@ -10,18 +10,9 @@
     {
       "item": "madoka_magic:curse_weapon_sacrifice"
     },
-    [
-      {
-        "item": "madoka_magic:grief_seed_sacrifice"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "sacrifice"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_sacrifice"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

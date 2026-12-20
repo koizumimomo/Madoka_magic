@@ -39,6 +39,7 @@ public final class ClientEvents {
                 && client.screen == null) {
             MadokaClient.openWitchChoice();
         }
+        WitherAmbience.tick(client);
     }
 
     @SubscribeEvent
@@ -106,5 +107,8 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onLoggedOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         ClientMadokaState.reset();
+        io.madoka.magic.client.renderer.IdolVisuals.reset();
+        IdolCurtainOverlay.reset();
+        ClientIdolState.reset();
     }
 }

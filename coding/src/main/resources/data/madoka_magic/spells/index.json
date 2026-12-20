@@ -1,18 +1,14 @@
 {
   "spells": [
     "butterfly_slash",
-    "tulip_burst",
     "pollen",
     "blossom",
-    "wither",
     "bee_sting",
     "swarm_call",
     "honey",
-    "injection",
     "illusion",
     "dandelion_drift",
     "thorn_embrace",
-    "unpayable_promise",
     "redemption_blade",
     "devotion_wing",
     "selfish_eye",
@@ -25,6 +21,11 @@
     "witch_venom",
     "witch_honey_tide",
     "witch_tear_rain",
-    "witch_thorn_echo"
+    "witch_thorn_echo",
+    "idol_spotlight",
+    "idol_gaze",
+    "idol_cheer",
+    "idol_cadenza",
+    "idol_finale"
   ]
 }

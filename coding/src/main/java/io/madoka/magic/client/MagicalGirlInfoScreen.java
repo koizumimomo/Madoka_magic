@@ -128,9 +128,12 @@ public final class MagicalGirlInfoScreen extends Screen {
         }
         int size = 52;
         SoulGemDisplay.render(graphics, center - size / 2, top + 32, size);
+        int primary = theme.getPrimaryColor();
+        int nameColor = "idol".equals(theme.getId())
+                ? FastColor.ARGB32.lerp(0.2F, primary, 0xFFFFFF) : FastColor.ARGB32.lerp(0.45F, primary, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.madoka_magic.info.nature",
                         Component.translatableWithFallback(theme.getTranslationKey(), theme.getName())),
-                center, top + 95, FastColor.ARGB32.lerp(0.45F, theme.getPrimaryColor(), 0xFFFFFF));
+                center, top + 95, nameColor);
         double taint = ClientMadokaState.getTaint();
         String taintText = Component.translatable("screen.madoka_magic.info.taint", number(taint)).getString();
         int barWidth = Math.min(116, divider - left - 12);

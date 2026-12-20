@@ -17,14 +17,13 @@
   "witch_dimension": "madoka_magic:witch_atonement",
   "skills": [
     "thorn_embrace",
-    "unpayable_promise",
     "redemption_blade"
   ],
   "passives": [
     "sin_mark",
+    "atonement_repay",
     "obsession",
-    "ember",
-    "atonement_repay"
+    "ember"
   ],
   "planned_skills": [],
   "growth": {"armor_per_step": 0.5},

@@ -152,6 +152,8 @@ public final class BlossomState {
 
     /** 进入花落。 */
     private static void enterFall(ServerPlayer player, PlayerMadokaData data) {
+        // 花落爆炸要在切到 FALL / 属性下降之前结算，享受当前绽放加成。
+        MadokaSpellEffects.flowerFallExplosion(player);
         data.setBlossomPhase(PlayerMadokaData.BlossomPhase.FALL);
         data.setWeakened(true);
         data.save(player);

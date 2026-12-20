@@ -54,6 +54,7 @@ public final class CreativeTestItem extends Item {
                     data.clearCombat();
                     data.getUnlockedSpells().clear();
                     SpellCasting.clearCooldowns(player.getUUID());
+                    PlayerEvents.ensureNightVision(serverPlayer, data, false);
                     PlayerFormState.broadcast(serverPlayer);
                 }
                 case MAX_PURITY -> {

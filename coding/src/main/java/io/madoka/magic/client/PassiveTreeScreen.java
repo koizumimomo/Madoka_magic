@@ -91,11 +91,15 @@ public final class PassiveTreeScreen extends Screen {
             int sy = top + 40 + (i * 47 + i * i * 7) % Math.max(1, panelHeight - 74);
             graphics.fill(sx, sy, sx + 1, sy + 1, i % 5 == 0 ? 0xff686075 : 0xff302b40);
         }
+        var root = byId.get("soul_spark");
         for (var node : nodes) {
             var requires = node.getCompound("requires");
             boolean learned = node.getInt("rank") > 0;
             int color = learned ? 0xffaf8fc8 : 0xff44374e;
-            if (requires.isEmpty()) line(graphics, x(0), y(78), x(node.getDouble("x")), y(node.getDouble("y")), color);
+            if (requires.isEmpty() && root != null && root != node) {
+                line(graphics, x(root.getDouble("x")), y(root.getDouble("y")),
+                        x(node.getDouble("x")), y(node.getDouble("y")), color);
+            }
             for (String id : requires.getAllKeys()) {
                 var from = byId.get(id);
                 if (from != null) line(graphics, x(from.getDouble("x")), y(from.getDouble("y")),
@@ -140,9 +144,9 @@ public final class PassiveTreeScreen extends Screen {
                 if (icon == null) graphics.fill(sx - radius - 1, sy - 1, sx + radius + 2, sy, 0xfff9f0ff);
             }
         }
-        branchLabel(graphics, "quick_cast", "cooldown", -162, -176, nodes);
-        branchLabel(graphics, "spell_power", "power", -26, -193, nodes);
-        branchLabel(graphics, "clear_soul", "taint", 90, -176, nodes);
+        branchLabel(graphics, "quick_cast", "cooldown", nodes, 0);
+        branchLabel(graphics, "spell_power", "power", nodes, 1);
+        branchLabel(graphics, "clear_soul", "taint", nodes, 2);
         graphics.disableScissor();
         super.render(graphics, mouseX, mouseY, partialTick);
         if (hovered != null) {
@@ -154,11 +158,16 @@ public final class PassiveTreeScreen extends Screen {
         }
     }
 
-    private void branchLabel(GuiGraphics graphics, String id, String effect, double dx, double dy, List<CompoundTag> nodes) {
+    private void branchLabel(GuiGraphics graphics, String id, String effect, List<CompoundTag> nodes, int align) {
         double bonus = nodes.stream().filter(node -> effect.equals(node.getString("effect")))
                 .mapToDouble(node -> node.getDouble("perRank") * node.getInt("rank")).sum();
-        graphics.drawString(font, Component.translatable("talent.madoka_magic." + id).getString() + " " + percent(bonus),
-                x(dx), y(dy), 0xffbca9ca, false);
+        String text = Component.translatable("talent.madoka_magic." + id).getString() + " " + percent(bonus);
+        int textX = switch (align) {
+            case 0 -> left + 8;
+            case 1 -> width / 2 - font.width(text) / 2;
+            default -> left + panelWidth - 8 - font.width(text);
+        };
+        graphics.drawString(font, text, textX, top + 40, 0xffbca9ca, false);
     }
 
     private List<Component> tooltip(CompoundTag node, Map<String, CompoundTag> byId) {

@@ -42,6 +42,24 @@ public final class MadokaPassives {
     };
 
     /**
+     * 花粉：命中带蝴蝶标记的敌人时刷新花粉 DoT。
+     */
+    public static final SpellEffects.PassiveEffect POLLEN = new SpellEffects.PassiveEffect() {
+        @Override
+        public void onDealDamage(ServerPlayer caster, LivingEntity target, float amount) {
+            long gameTime = caster.level().getGameTime();
+            if (ButterflyMark.getLayers(target, gameTime) <= 0) {
+                return;
+            }
+            SpellDefinition pollen = SpellRegistry.get("pollen");
+            double configured = pollen == null ? 0.0D : pollen.parameter("tick_damage");
+            float tickDamage = configured > 0.0D ? (float) configured : MadokaSpellEffects.POLLEN_TICK_DAMAGE;
+            float multiplier = ButterflyMark.getDamageMultiplier(target, gameTime);
+            PollenTracker.add(caster, target, tickDamage * multiplier, gameTime);
+        }
+    };
+
+    /**
      * 执念：击杀敌人时叠层，每层 +8% 伤害，20 秒不吃击杀就清空。
      */
     public static final SpellEffects.PassiveEffect OBSESSION = new SpellEffects.PassiveEffect() {

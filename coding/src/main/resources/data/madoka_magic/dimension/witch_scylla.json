@@ -10,11 +10,11 @@
         },
         {
           "block": "minecraft:prismarine",
-          "height": 2
+          "height": 1
         },
         {
-          "block": "minecraft:dark_prismarine",
-          "height": 1
+          "block": "minecraft:water",
+          "height": 2
         }
       ],
       "biome": "madoka_magic:witch_barrier",

@@ -17,7 +17,8 @@ public final class SoulGemDisplay {
     private static final int GLASS_BOTTOM = 24;
     private static final ResourceLocation NEUTRAL = texture("neutral");
     private static final Map<String, ResourceLocation> GEMS = Map.of(
-            "sacrifice", texture("sacrifice"), "take", texture("take"), "atonement", texture("atonement"));
+            "sacrifice", texture("sacrifice"), "take", texture("take"), "atonement", texture("atonement"),
+            "idol", texture("idol"));
     private static final Map<String, ItemStack> SEEDS = new HashMap<>();
 
     private SoulGemDisplay() {}

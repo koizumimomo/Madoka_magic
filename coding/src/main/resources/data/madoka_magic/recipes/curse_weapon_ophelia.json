@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_ophelia"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "ophelia"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_ophelia"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

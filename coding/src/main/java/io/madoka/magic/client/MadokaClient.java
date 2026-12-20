@@ -20,7 +20,6 @@ import io.madoka.magic.client.renderer.NightGearRenderer;
 import io.madoka.magic.client.renderer.WitherWitchRenderer;
 import io.madoka.magic.client.renderer.TooltipDecorations;
 import io.madoka.magic.item.ContractItem;
-import io.madoka.magic.item.GriefSeedItem;
 import io.madoka.magic.item.WitchKissItem;
 import io.madoka.magic.network.MadokaNetwork;
 import io.madoka.magic.registry.ModItems;
@@ -137,22 +136,20 @@ public final class MadokaClient {
         event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "taint_vignette", MadokaHud::renderTaintVignette);
         event.registerAboveAll("madoka_hud", MadokaHud::render);
         event.registerAboveAll("walpurgis_arrival", NightArrivalOverlay::render);
+        event.registerAboveAll("idol_curtain", IdolCurtainOverlay::render);
     }
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             List<String> contracts = List.copyOf(ModItems.CONTRACTS.keySet());
-            List<String> seeds = List.copyOf(ModItems.GRIEF_SEEDS.keySet());
             ItemProperties.register(ModItems.CONTRACT.get(),
                     ResourceLocation.fromNamespaceAndPath(MadokaMagic.MODID, "contract_seal"),
                     (stack, level, entity, seed) -> contracts.indexOf(ContractItem.getThemeId(stack)) + 1);
-            ItemProperties.register(ModItems.GRIEF_SEED.get(),
-                    ResourceLocation.fromNamespaceAndPath(MadokaMagic.MODID, "witch_rune"),
-                    (stack, level, entity, seed) -> seeds.indexOf(GriefSeedItem.getOwner(stack)) + 1);
             ItemProperties.register(ModItems.WITCH_KISS.get(),
                     ResourceLocation.fromNamespaceAndPath(MadokaMagic.MODID, "kiss_seal"),
                     (stack, level, entity, seed) -> WitchKissItem.modelIndex(stack));
+            DummyDamageColorInjector.injectAtClientSetup();
         });
     }
 

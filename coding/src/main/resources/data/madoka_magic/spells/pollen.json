@@ -1,11 +1,16 @@
 {
   "type": "madoka_magic:pollen",
-  "active": true,
+  "active": false,
   "name_key": "spell.madoka_magic.pollen",
   "desc_key": "spell.madoka_magic.pollen.desc",
   "icon": "madoka_magic:textures/gui/spells/pollen.png",
-  "cooldown": 8,
-  "mana_cost": 21.0,
-  "taint_on_cast": 0.3,
-  "unlock_level": 50
+  "cooldown": 0,
+  "mana_cost": 0.0,
+  "taint_on_cast": 0.0,
+  "unlock_level": 50,
+  "parameters": {
+    "tick_damage": 1.0,
+    "duration_seconds": 8.0,
+    "interval_seconds": 0.5
+  }
 }

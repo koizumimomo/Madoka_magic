@@ -63,8 +63,7 @@ public final class MagicalGirlCircleVisuals {
     }
 
     private static Style styleOf(AbstractClientPlayer player) {
-        return styles().getOrDefault(TransformationVisuals.magicalGirlTheme(player),
-                styles().get("sacrifice"));
+        return styles().get(TransformationVisuals.magicalGirlTheme(player));
     }
 
     private static boolean showCircle(AbstractClientPlayer player) {
@@ -121,10 +120,10 @@ public final class MagicalGirlCircleVisuals {
         }
         RandomSource random = level.random;
         for (AbstractClientPlayer player : level.players()) {
-            if (!showCircle(player)) {
+            Style style = styleOf(player);
+            if (!showCircle(player) || style == null) {
                 continue;
             }
-            Style style = styleOf(player);
             var feet = player.position();
             // 光点沿法阵内缓慢螺旋上升：对应颜色的单像素短线条
             if (random.nextFloat() < 0.45F) {

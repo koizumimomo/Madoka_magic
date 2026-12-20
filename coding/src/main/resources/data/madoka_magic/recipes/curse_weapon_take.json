@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_take"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "take"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_take"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

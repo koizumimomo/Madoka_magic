@@ -30,6 +30,7 @@ public final class HudLayout {
         register(new HudElements.Cooldowns());
         register(new HudElements.CurseStacks());
         register(new HudElements.CurseDebt());
+        register(new HudElements.IdolCheer());
         load();
     }
 

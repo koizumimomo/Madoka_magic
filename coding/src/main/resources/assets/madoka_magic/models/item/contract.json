@@ -21,6 +21,12 @@
         "madoka_magic:contract_seal": 3
       },
       "model": "madoka_magic:item/contract_atonement"
+    },
+    {
+      "predicate": {
+        "madoka_magic:contract_seal": 4
+      },
+      "model": "madoka_magic:item/contract_idol"
     }
   ]
 }

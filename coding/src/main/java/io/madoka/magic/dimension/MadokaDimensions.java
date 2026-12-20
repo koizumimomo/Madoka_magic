@@ -29,6 +29,8 @@ public final class MadokaDimensions {
     public static final List<String> BARRIERS = List.of("sacrifice", "take", "atonement", WitchTypes.WITHER,
             WitchTypes.SALVATION, WitchTypes.NUTCRACKER, "candeloro", WitchTypes.MERMAID,
             WitchTypes.OPHELIA, WitchTypes.GLUTTONY);
+    /** 玩家可玩角色专属、尚未加入魔女之吻藏品的魔女结界。 */
+    private static final List<String> EXTRA_BARRIERS = List.of("idol");
 
     private MadokaDimensions() {
     }
@@ -48,7 +50,7 @@ public final class MadokaDimensions {
     }
 
     public static boolean hasBarrier(String themeId) {
-        if (BARRIERS.contains(themeId)) {
+        if (BARRIERS.contains(themeId) || EXTRA_BARRIERS.contains(themeId)) {
             return true;
         }
         return CataclysmCompat.isBarrierTheme(themeId) && CataclysmCompat.isPresent()
@@ -58,6 +60,11 @@ public final class MadokaDimensions {
 
     public static String barrierTheme(ResourceKey<Level> dimension) {
         for (String theme : BARRIERS) {
+            if (dimension.equals(witchLevel(theme))) {
+                return theme;
+            }
+        }
+        for (String theme : EXTRA_BARRIERS) {
             if (dimension.equals(witchLevel(theme))) {
                 return theme;
             }

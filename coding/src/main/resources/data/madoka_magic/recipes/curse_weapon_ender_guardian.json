@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_ender_guardian"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "ender_guardian"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_ender_guardian"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

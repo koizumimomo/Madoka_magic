@@ -17,13 +17,11 @@
   "witch_dimension": "madoka_magic:witch_sacrifice",
   "skills": [
     "butterfly_slash",
-    "tulip_burst",
-    "pollen",
-    "blossom",
-    "wither"
+    "blossom"
   ],
   "passives": [
     "devotion_wing",
+    "pollen",
     "obsession",
     "ember"
   ],

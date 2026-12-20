@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_scylla"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "scylla"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_scylla"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

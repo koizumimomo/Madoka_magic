@@ -1,0 +1,20 @@
+{
+  "music.idol_transform": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "madoka_magic:music/idol_transform",
+        "stream": true
+      }
+    ]
+  },
+  "music.idol_witch_battle": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "madoka_magic:music/idol_witch_battle",
+        "stream": true
+      }
+    ]
+  }
+}

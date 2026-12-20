@@ -15,6 +15,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -31,14 +33,34 @@ import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid = GemSpace.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class GemSpaceClient {
-    // G 键已经被半魔女化占用，晶匣放在 B。
+    // G 键已用于半魔女化，保留原工程的 B 键。
     private static final KeyMapping OPEN = new KeyMapping("key.madoka_magic.open_gem_space",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.madoka_magic");
 
     private static final KeyMapping COLLECT_CONTAINER = new KeyMapping("key.madoka_magic.collect_gem_space",
             KeyConflictContext.GUI, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.madoka_magic");
 
+    private static WeakReference<GemSpaceScreen> lastLocket = new WeakReference<>(null);
+    private static GemSpaceCraftScreen queuedCraft;
+    private static int craftTicket;
+
     private GemSpaceClient() {}
+
+    static int nextCraftTicket() { return ++craftTicket; }
+
+    static boolean openCraft(GemSpaceMenu menu, ResourceLocation recipe, ItemStack icon, boolean smithing,
+                             ResourceLocation trimBase, ResourceLocation trimAddition) {
+        Minecraft client = Minecraft.getInstance();
+        GemSpaceScreen parent = client.screen instanceof GemSpaceScreen screen ? screen : lastLocket.get();
+        if (parent == null || parent.getMenu() != menu || client.player == null || client.player.containerMenu != menu) return false;
+        // JEI 会在 transferRecipe 返回之后恢复原容器画面。在下一客户端刻打开预览。
+        queuedCraft = new GemSpaceCraftScreen(parent, recipe, icon.copy(), smithing, trimBase, trimAddition);
+        return true;
+    }
+
+    static void apply(GemSpaceCraftPreview.View message) {
+        if (Minecraft.getInstance().screen instanceof GemSpaceCraftScreen screen) screen.apply(message);
+    }
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -74,6 +96,7 @@ public final class GemSpaceClient {
         if (player != null && player.containerMenu instanceof GemSpaceMenu menu && menu.containerId == message.menuId()) {
             menu.craftFeedback = message.text();
             menu.craftFeedbackUntil = Util.getMillis() + 4000;
+            if (Minecraft.getInstance().screen instanceof GemSpaceCraftScreen screen) screen.finish(message);
         }
     }
 
@@ -114,6 +137,7 @@ public final class GemSpaceClient {
 
         @SubscribeEvent
         public static void addCollectButton(ScreenEvent.Init.Post event) {
+            if (event.getScreen() instanceof GemSpaceScreen locket) lastLocket = new WeakReference<>(locket);
             var area = collectButtonArea(event.getScreen());
             if (area == null || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
             var button = new Button(area.getX(), area.getY(), area.getWidth(), area.getHeight(), collectLabel(),
@@ -186,6 +210,11 @@ public final class GemSpaceClient {
             boolean pressed = false;
             while (OPEN.consumeClick()) pressed = true;
             Minecraft client = Minecraft.getInstance();
+            if (queuedCraft != null) {
+                var next = queuedCraft;
+                queuedCraft = null;
+                if (next.menuOpen(client) && client.screen == next.parent()) client.setScreen(next);
+            }
             if (pressed && client.player != null && client.screen == null) {
                 GemSpace.CHANNEL.sendToServer(new GemSpace.Open());
             }

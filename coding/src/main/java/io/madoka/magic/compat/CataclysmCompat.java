@@ -1,11 +1,16 @@
 package io.madoka.magic.compat;
 
+import com.mojang.logging.LogUtils;
 import io.madoka.magic.dimension.EnderGuardianBarrierScene;
+import io.madoka.magic.dimension.HarbingerBarrierScene;
 import io.madoka.magic.dimension.IgnisBarrierScene;
 import io.madoka.magic.dimension.MadokaDimensions;
+import io.madoka.magic.dimension.MaledictusBarrierScene;
+import io.madoka.magic.dimension.RelicCourt;
 import io.madoka.magic.event.PortalEvents;
 import io.madoka.magic.faction.WitchFamiliars;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -25,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -32,6 +38,9 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 
+import org.slf4j.Logger;
+
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -60,6 +69,28 @@ public final class CataclysmCompat {
     public static final String MODID = "cataclysm";
 
     private static final String RESPAWNER = "boss_respawner";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** 灾变旧版以 BlockPos.ZERO 表示无重生点，新版以空 GlobalPos 表示。 */
+    private static void clearBossHome(Entity boss) {
+        try {
+            Method setter = boss.getClass().getMethod("setHomePos", GlobalPos.class);
+            setter.invoke(boss, (Object) null);
+        } catch (NoSuchMethodException newerApiAbsent) {
+            try {
+                Method setter = boss.getClass().getMethod("setHomePos", BlockPos.class);
+                // 旧版用引用比较；若存档读出了另一个 (0,0,0)，单次写入会因坐标相等被跳过。
+                setter.invoke(boss, BlockPos.ZERO.above());
+                setter.invoke(boss, BlockPos.ZERO);
+            } catch (NoSuchMethodException ignored) {
+                // 没有灾变重生点接口的首领不需要处理。
+            } catch (ReflectiveOperationException e) {
+                LOGGER.warn("无法清除结界首领 {} 的灾变重生点", boss.getType(), e);
+            }
+        } catch (ReflectiveOperationException e) {
+            LOGGER.warn("无法清除结界首领 {} 的灾变重生点", boss.getType(), e);
+        }
+    }
 
     /** 结界主题 → 灾变首领注册名；每只首领一个独立维度。 */
     private static final Map<String, String> BARRIER_BOSSES = Map.of(
@@ -169,6 +200,20 @@ public final class CataclysmCompat {
         return type != null && type.create(level) instanceof Mob mob ? mob : null;
     }
 
+    /** EVENT 生成不会走斯库拉的刷怪蛋激活分支；沿用灾变的唤醒方法，不写重生锚点。 */
+    public static void activateTrialBoss(Mob boss, String theme) {
+        if (boss == null) return;
+        String method;
+        if (HarbingerBarrierScene.THEME.equals(theme)) method = "setIsAct";
+        else if (RelicCourt.forTheme(theme) == RelicCourt.STORM) method = "setAct";
+        else return;
+        try {
+            boss.getClass().getMethod(method, boolean.class).invoke(boss, true);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.warn("无法自动唤醒结界中的 {}，保留灾变原生唤醒方式", theme, e);
+        }
+    }
+
     /**
      * 该生物是否属于此灾变首领的结界维度。
      * <p>只放行灾变自己的生物：首领召唤物、随从都是同一命名空间，
@@ -218,6 +263,7 @@ public final class CataclysmCompat {
                 continue;
             }
             for (int i = 0; i < familiar.count(); i++) {
+                if (familiar.chance() < 1.0F && level.random.nextFloat() >= familiar.chance()) continue;
                 BlockPos pos = hallGuardPoint(anchor, theme, familiar.entityPath(), i);
                 if (pos != null && type.create(level) instanceof Mob mob) {
                     level.getChunkAt(pos);
@@ -238,7 +284,14 @@ public final class CataclysmCompat {
                 default -> null;
             };
         }
-        return null;
+        if (HarbingerBarrierScene.THEME.equals(theme)) {
+            return HarbingerBarrierScene.guardPoint(anchor, entityPath);
+        }
+        if (MaledictusBarrierScene.THEME.equals(theme)) {
+            return MaledictusBarrierScene.guardPoint(anchor, entityPath);
+        }
+        RelicCourt court = RelicCourt.forTheme(theme);
+        return court == null ? null : court.guard(anchor, entityPath);
     }
 
     /**
@@ -332,6 +385,7 @@ public final class CataclysmCompat {
     }
 
     private static void placeSpawner(ServerLevel level, Anchor anchor) {
+        if (!MadokaDimensions.barrierTheme(level.dimension()).isEmpty()) return;
         BlockPos pos = anchor.pos();
         if (!replaceable(level, pos)) {
             if (!replaceable(level, pos.above())) {
@@ -441,6 +495,17 @@ public final class CataclysmCompat {
             event.setCanceled(true);
         }
 
+        /** 在灾变处理死亡奖励前清除该只首领的重生点，不取消死亡、掉落或结界出口。 */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void onBarrierBossDeath(LivingDeathEvent event) {
+            var boss = event.getEntity();
+            if (!(boss.level() instanceof ServerLevel level)) return;
+            String theme = barrierTheme(boss);
+            if (!theme.isEmpty() && level.dimension().equals(MadokaDimensions.witchLevel(theme))) {
+                clearBossHome(boss);
+            }
+        }
+
         /** 右键灾变祭坛/墓碑/重生刷怪笼：拦住原版用途，改为固定位置的结界入口。 */
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -448,14 +513,18 @@ public final class CataclysmCompat {
                     || !(event.getEntity() instanceof ServerPlayer player)) {
                 return;
             }
-            String theme = anchorTheme(level, event.getPos());
-            if (theme.isEmpty()) {
+            // 旧存档里结界内的灾变重生笼既不能再开入口，也不能召回首领。
+            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(level.getBlockState(event.getPos()).getBlock());
+            boolean blocked = MODID.equals(blockId.getNamespace()) && RESPAWNER.equals(blockId.getPath())
+                    && !MadokaDimensions.barrierTheme(level.dimension()).isEmpty();
+            String theme = blocked ? "" : anchorTheme(level, event.getPos());
+            if (!blocked && theme.isEmpty()) {
                 return;
             }
             event.setUseBlock(Event.Result.DENY);
             event.setUseItem(Event.Result.DENY);
             event.setCanceled(true);
-            PortalEvents.openFixedEntrance(level, player, event.getPos().above(), theme);
+            if (!blocked) PortalEvents.openFixedEntrance(level, player, event.getPos().above(), theme);
         }
 
         /** 世界生成时记录的位置，等区块加载完成后再补刷怪笼。 */

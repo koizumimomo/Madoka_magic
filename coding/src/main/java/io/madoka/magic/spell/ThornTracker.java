@@ -166,7 +166,7 @@ public final class ThornTracker {
             boolean previous = internalDamage;
             internalDamage = true;
             try {
-                target.hurt(level.damageSources().playerAttack(caster), damage);
+                target.hurt(MadokaDamage.magicBurst(caster), damage);
             } finally {
                 internalDamage = previous;
             }

@@ -9,11 +9,11 @@
           "height": 1
         },
         {
-          "block": "minecraft:packed_ice",
+          "block": "minecraft:deepslate",
           "height": 2
         },
         {
-          "block": "minecraft:blue_ice",
+          "block": "minecraft:deepslate_tiles",
           "height": 1
         }
       ],

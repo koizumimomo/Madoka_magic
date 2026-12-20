@@ -100,14 +100,6 @@ public class PlayerMadokaData {
     /** 使魔击杀计数：每满 {@code MadokaConfig.FAMILIAR_KILLS_PER_PURITY} 只，纯度 +1% 并清零。 */
     private int familiarKillCount;
 
-    // ---- 无法偿还的约定（赎罪系 C-4） ----
-    /** 约定目标的 UUID 字符串；空串表示没有约定。 */
-    private String promiseTarget = "";
-    /** 约定到期的游戏时间。 */
-    private long promiseEndTick = -1L;
-    /** 约定池（期间被减免、准备返还的伤害量）。 */
-    private float promisePool;
-
     /** 脱战后保留的索取之瞳加成。临时战斗加成由服务端独立结算。 */
     private StolenStats selfishEye = StolenStats.ZERO;
     private StolenStats pendingSelfishEye = StolenStats.ZERO;
@@ -226,9 +218,6 @@ public class PlayerMadokaData {
         tag.putInt("obsStacks", obsessionStacks);
         tag.putLong("lastKill", lastKillTick);
         tag.putInt("familiarKills", familiarKillCount);
-        tag.putString("promiseTarget", promiseTarget);
-        tag.putLong("promiseEnd", promiseEndTick);
-        tag.putFloat("promisePool", promisePool);
         if (!selfishEye.equals(StolenStats.ZERO)) {
             tag.put("selfishEye", selfishEye.serialize());
         }
@@ -300,9 +289,6 @@ public class PlayerMadokaData {
         obsessionStacks = tag.getInt("obsStacks");
         lastKillTick = tag.contains("lastKill") ? tag.getLong("lastKill") : -1L;
         familiarKillCount = tag.getInt("familiarKills");
-        promiseTarget = tag.contains("promiseTarget") ? tag.getString("promiseTarget") : "";
-        promiseEndTick = tag.contains("promiseEnd") ? tag.getLong("promiseEnd") : -1L;
-        promisePool = tag.getFloat("promisePool");
         selfishEye = StolenStats.load(tag.getCompound("selfishEye"));
         pendingSelfishEye = StolenStats.load(tag.getCompound("pendingSelfishEye"));
         float absorption = tag.getFloat("selfishEyeAbsorption");
@@ -679,44 +665,6 @@ public class PlayerMadokaData {
 
     public void setFamiliarKillCount(int count) {
         this.familiarKillCount = Math.max(0, count);
-    }
-
-    // ---------------------------------------------------------------- 无法偿还的约定（赎罪系 C-4）
-
-    /** 当前是否有生效中的约定。 */
-    public boolean isPromised() {
-        return !promiseTarget.isEmpty() && promiseEndTick > 0L;
-    }
-
-    public String getPromiseTarget() {
-        return promiseTarget;
-    }
-
-    public void setPromiseTarget(String uuid) {
-        this.promiseTarget = uuid == null ? "" : uuid;
-    }
-
-    public long getPromiseEndTick() {
-        return promiseEndTick;
-    }
-
-    public void setPromiseEndTick(long tick) {
-        this.promiseEndTick = tick;
-    }
-
-    public float getPromisePool() {
-        return promisePool;
-    }
-
-    public void setPromisePool(float pool) {
-        this.promisePool = Math.max(0.0F, pool);
-    }
-
-    /** 清空约定（到期、失败、死亡都走这里）。 */
-    public void clearPromise() {
-        promiseTarget = "";
-        promiseEndTick = -1L;
-        promisePool = 0.0F;
     }
 
     // ---------------------------------------------------------------- 技能

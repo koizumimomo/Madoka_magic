@@ -2,6 +2,7 @@ package io.madoka.magic.entity;
 
 import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MadokaSavedData;
+import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.spell.ThornTracker;
@@ -61,7 +62,9 @@ final class WitchArenaAttack {
             return null;
         }
         var arena = encounter.arena();
-        return arena.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, arena.getX(), arena.getZ()));
+        BlockPos mermaidStage = BarrierScenes.mermaidStagePoint(level, arena, encounter.theme());
+        return mermaidStage != null ? mermaidStage
+                : arena.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, arena.getX(), arena.getZ()));
     }
 
     void tick(ServerLevel level, boolean bee) {

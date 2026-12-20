@@ -67,6 +67,7 @@ public class PlayerEvents {
             refreshUnlocks(player);
             PlayerFormState.broadcast(player);
             MadokaNetwork.syncTo(player);
+            ensureNightVision(player, data, true);
         }
     }
 
@@ -77,6 +78,7 @@ public class PlayerEvents {
             refreshUnlocks(player);
             PlayerFormState.broadcast(player);
             MadokaNetwork.syncTo(player);
+            ensureNightVision(player, PlayerMadokaData.of(player), true);
         }
     }
 
@@ -85,6 +87,7 @@ public class PlayerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             PlayerFormState.broadcast(player);
             MadokaNetwork.syncTo(player);
+            ensureNightVision(player, PlayerMadokaData.of(player), true);
         }
     }
 
@@ -127,33 +130,6 @@ public class PlayerEvents {
 
     // ------------------------------------------------------------ 每 tick
 
-    /**
-     * 旧存档里的悲叹之种是通用物品、魔女记在 NBT 上；现在每位魔女有专属种，
-     * 把背包里剩下的通用种换成对应主题，避免同一位魔女的种出现两份看起来一样的东西。
-     */
-    private static void migrateLegacySeeds(ServerPlayer player) {
-        var inventory = player.getInventory();
-        boolean changed = false;
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            var stack = inventory.getItem(slot);
-            if (stack.isEmpty() || !stack.is(io.madoka.magic.registry.ModItems.GRIEF_SEED.get())) {
-                continue;
-            }
-            String owner = GriefSeedItem.getOwner(stack);
-            var themed = io.madoka.magic.registry.ModItems.GRIEF_SEEDS.get(owner);
-            if (themed == null) {
-                continue;
-            }
-            var replacement = new ItemStack(themed.get(), stack.getCount());
-            replacement.setDamageValue(stack.getDamageValue());
-            inventory.setItem(slot, replacement);
-            changed = true;
-        }
-        if (changed) {
-            player.containerMenu.broadcastChanges();
-        }
-    }
-
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -166,7 +142,6 @@ public class PlayerEvents {
         int tick = player.tickCount;
         if (tick % 20 == 0 && player.isAlive()) {
             data.deliverWitchRewards(player);
-            migrateLegacySeeds(player);
         }
         if (!player.isAlive()) {
             return;
@@ -184,7 +159,6 @@ public class PlayerEvents {
         if (tick % 20 == 0) {
             if (data.isTransformed()) {
                 PlayerTransformation.refreshGrowth(player, data);
-                io.madoka.magic.spell.PromiseState.tick(player);
                 // 变身玩家（魔法少女与魔女形态）常驻跳跃提升 III（60 tick 短效药水，每秒续挂）
                 player.addEffect(new MobEffectInstance(MobEffects.JUMP, 60, 2, true, false, false));
                 double max = MadokaMath.manaMax(player);
@@ -205,11 +179,15 @@ public class PlayerEvents {
     }
 
     /** 契约玩家（魔法少女与魔女玩家）常驻夜视：无限时长、无粒子、隐藏图标。
-     *  维度切换等会清空效果，每 tick 校验后下一 tick 立即补挂，肉眼无感。 */
-    private static void ensureNightVision(ServerPlayer player, PlayerMadokaData data) {
+     *  维度切换等可能清掉客户端效果而服务端仍保留，force 时移除后重挂一次强制同步。 */
+    public static void ensureNightVision(ServerPlayer player, PlayerMadokaData data, boolean force) {
         var current = player.getEffect(MobEffects.NIGHT_VISION);
         if (data.isContracted()) {
             if (current == null || !current.isInfiniteDuration() || current.getAmplifier() != 0) {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,
+                        MobEffectInstance.INFINITE_DURATION, 0, true, false, false));
+            } else if (force) {
+                player.removeEffect(MobEffects.NIGHT_VISION);
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,
                         MobEffectInstance.INFINITE_DURATION, 0, true, false, false));
             }
@@ -217,6 +195,10 @@ public class PlayerEvents {
                 && current.isAmbient() && !current.isVisible()) {
             player.removeEffect(MobEffects.NIGHT_VISION);
         }
+    }
+
+    private static void ensureNightVision(ServerPlayer player, PlayerMadokaData data) {
+        ensureNightVision(player, data, false);
     }
 
     /** 找最近的魔女，算出相对玩家朝向的角度。 */

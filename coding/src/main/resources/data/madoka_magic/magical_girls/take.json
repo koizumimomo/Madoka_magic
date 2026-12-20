@@ -17,14 +17,12 @@
   "witch_dimension": "madoka_magic:witch_take",
   "skills": [
     "bee_sting",
-    "swarm_call",
-    "honey",
-    "injection",
-    "illusion",
-    "dandelion_drift"
+    "swarm_call"
   ],
   "passives": [
     "selfish_eye",
+    "illusion",
+    "dandelion_drift",
     "obsession",
     "ember"
   ],

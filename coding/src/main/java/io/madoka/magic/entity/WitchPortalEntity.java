@@ -1,5 +1,6 @@
 package io.madoka.magic.entity;
 
+import io.madoka.magic.compat.AlexCavesCompat;
 import io.madoka.magic.compat.CataclysmCompat;
 import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MadokaSavedData;
@@ -279,7 +280,7 @@ public class WitchPortalEntity extends Entity {
         }
         var previousDim = player.level().dimension().location();
         Vec3 previousPos = player.position();
-        if (BarrierScenes.usesVoidRescue(getThemeId())) {
+        if (BarrierScenes.rebuildsOnEntry(getThemeId())) {
             BarrierScenes.apply(target, encounter.arena(), getThemeId());
         }
         BlockPos start = BarrierScenes.entryPoint(target, getThemeId(), encounter.arena());
@@ -323,15 +324,23 @@ public class WitchPortalEntity extends Entity {
         BarrierFloor.refreshLegacyArena(dimension, anchor, getThemeId());
         BarrierScenes.apply(dimension, anchor, getThemeId());
         if (encounter.bossPending()) {
-            CataclysmCompat.spawnHallGuards(dimension, anchor, encounter.theme(), id);
+            if (CataclysmCompat.isBarrierTheme(encounter.theme())) {
+                CataclysmCompat.spawnHallGuards(dimension, anchor, encounter.theme(), id);
+            }
             return true;
         }
         dimension.getChunkAt(anchor);
         boolean compat = CataclysmCompat.isBarrierTheme(getThemeId());
         boolean caves = io.madoka.magic.compat.AlexCavesCompat.isBarrierTheme(getThemeId());
-        int surfaceY = BarrierScenes.hasEnclosedArena(dimension, anchor, getThemeId())
-                ? BarrierScenes.enclosedArenaPoint(anchor).getY()
-                : dimension.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX(), anchor.getZ());
+        BlockPos mermaidStage = BarrierScenes.mermaidStagePoint(dimension, anchor, getThemeId());
+        int surfaceY;
+        if (mermaidStage != null) {
+            surfaceY = mermaidStage.getY();
+        } else if (BarrierScenes.hasEnclosedArena(dimension, anchor, getThemeId())) {
+            surfaceY = BarrierScenes.enclosedArenaPoint(anchor, getThemeId()).getY();
+        } else {
+            surfaceY = dimension.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX(), anchor.getZ());
+        }
         if (compat) {
             CataclysmCompat.prepareArena(dimension, anchor.offset(0, 0, -16), surfaceY, getThemeId());
         }
@@ -360,7 +369,7 @@ public class WitchPortalEntity extends Entity {
             witch.setThemeId(getThemeId());
             boss = witch;
         }
-        if (!addEncounterBoss(dimension, boss, near, 0.0F, id)) {
+        if (!addEncounterBoss(dimension, boss, near, mermaidStage != null ? 180.0F : 0.0F, id)) {
             return false;
         }
         if (compat) {
@@ -376,7 +385,8 @@ public class WitchPortalEntity extends Entity {
     /** 只由该场遭遇的入场检测调用；登记成功后，后来的玩家不会重复触发。 */
     public static void trySpawnPendingBoss(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (level.getDifficulty() == Difficulty.PEACEFUL || !CataclysmCompat.isPresent()) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL
+                || (!CataclysmCompat.isPresent() && !AlexCavesCompat.isPresent())) {
             return;
         }
         var saved = MadokaSavedData.get(level);
@@ -393,9 +403,13 @@ public class WitchPortalEntity extends Entity {
             return;
         }
         level.getChunkAt(point);
-        Mob boss = CataclysmCompat.createBoss(level, encounter.theme());
+        boolean caves = AlexCavesCompat.isBarrierTheme(encounter.theme());
+        Mob boss = caves ? AlexCavesCompat.createBoss(level, encounter.theme())
+                : CataclysmCompat.createBoss(level, encounter.theme());
         if (addEncounterBoss(level, boss, point, 180.0F, id)) {
             saved.markBossSpawned(id);
+            if (caves) AlexCavesCompat.spawnFamiliars(level, encounter.arena(), encounter.theme(), id);
+            else CataclysmCompat.activateTrialBoss(boss, encounter.theme());
         }
     }
 

@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_oktavia"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "oktavia"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_oktavia"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

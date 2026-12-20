@@ -45,6 +45,7 @@ public class MadokaMagic {
         ModBlockEntities.register(modBus);
         ModEntities.register(modBus);
         ModParticles.register(modBus);
+        io.madoka.magic.registry.ModSounds.register(modBus);
         io.madoka.magic.registry.ModEffects.register(modBus);
         io.madoka.magic.ritual.AltarRecipe.register(modBus);
         MadokaAttributes.register(modBus);
@@ -99,6 +100,9 @@ public class MadokaMagic {
         if (CataclysmCompat.isPresent()) {
             MinecraftForge.EVENT_BUS.register(new CataclysmCompat.Events());
         }
+        // 可选兼容：给训练假人（dummmmmmy）的伤害颜色表补上「魔力冲击」的粉色。
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> io.madoka.magic.client.DummyDamageColorInjector.injectEarly());
     }
 
     /** Register the potted variants after the blocks are available. */

@@ -3,6 +3,7 @@ package io.madoka.magic.faction;
 import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.compat.CataclysmCompat;
 import io.madoka.magic.data.MadokaSavedData;
+import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.entity.GluttonyWitchEntity;
 import io.madoka.magic.entity.AtonementMinions;
@@ -122,17 +123,23 @@ public final class WitchFamiliars {
         int perType = "take".equals(theme) ? 3 : "sacrifice".equals(theme) ? 2 : 1;
         int regularCount = types.size() * perType;
         int count = regularCount + ("take".equals(theme) && types.contains(ModEntities.BLACK_BEE.get()) ? 1 : 0);
+        BlockPos mermaidStage = BarrierScenes.mermaidStagePoint(level, arena, theme);
         for (int i = 0; i < count; i++) {
             EntityType<?> type = i < regularCount ? types.get(i % types.size()) : ModEntities.BLACK_BEE.get();
             var entity = type.create(level);
             if (!(entity instanceof Mob mob) || !theme.equals(themeOf(mob)) || !WitchTypes.bossTheme(mob).isEmpty()) {
                 continue;
             }
+            double ring = BarrierScenes.familiarRingRadius(theme);
             double angle = i * Math.PI * 2.0D / count;
-            int x = arena.getX() + (int) Math.round(Math.cos(angle) * 12.0D);
-            int z = arena.getZ() + (int) Math.round(Math.sin(angle) * 12.0D);
+            int x = arena.getX() + (int) Math.round(Math.cos(angle) * ring);
+            int z = arena.getZ() + (int) Math.round(Math.sin(angle) * ring);
+            if (!BarrierScenes.familiarPositionAllowed(theme, arena, x, z)) {
+                continue;
+            }
             level.getChunk(x >> 4, z >> 4);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = mermaidStage != null ? mermaidStage.getY()
+                    : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             var pos = new BlockPos(x, y, z);
             mob.moveTo(x + 0.5D, y, z + 0.5D, 0, 0);
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);

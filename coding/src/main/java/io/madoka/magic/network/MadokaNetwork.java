@@ -40,7 +40,7 @@ public final class MadokaNetwork {
      * <p>消息或实体同步格式变更时递增：客户端/服务端版本不一致时 Forge 会直接拒绝连接，
      * 比"字段错位读出乱数据"安全。</p>
      */
-    private static final String PROTOCOL = "22";
+    private static final String PROTOCOL = "26";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(MadokaMagic.MODID, "main"),
@@ -89,6 +89,102 @@ public final class MadokaNetwork {
         id++;
         CHANNEL.registerMessage(id++, RainCircleState.class, RainCircleState::encode, RainCircleState::decode,
                 RainCircleState::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, IdolFx.class, IdolFx::encode, IdolFx::decode,
+                IdolFx::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, IdolCheer.class, IdolCheer::encode, IdolCheer::decode,
+                IdolCheer::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, IdolWaveFx.class, IdolWaveFx::encode, IdolWaveFx::decode,
+                IdolWaveFx::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** 服务端 → 客户端：华彩乐章每一波的旋转音波方块提示。 */
+    public record IdolWaveFx(double x, double y, double z, float radius, int waveIndex,
+                             boolean finalWave, boolean witch, int durationTicks) {
+        public static void send(ServerPlayer caster, double x, double y, double z, float radius,
+                                int waveIndex, boolean finalWave, boolean witch, int durationTicks) {
+            if (caster.connection != null && caster.connection.connection.channel() != null) {
+                CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> caster),
+                        new IdolWaveFx(x, y, z, radius, waveIndex, finalWave, witch, durationTicks));
+            }
+        }
+
+        public static void encode(IdolWaveFx msg, FriendlyByteBuf buf) {
+            buf.writeDouble(msg.x());
+            buf.writeDouble(msg.y());
+            buf.writeDouble(msg.z());
+            buf.writeFloat(msg.radius());
+            buf.writeVarInt(msg.waveIndex());
+            buf.writeBoolean(msg.finalWave());
+            buf.writeBoolean(msg.witch());
+            buf.writeVarInt(msg.durationTicks());
+        }
+
+        public static IdolWaveFx decode(FriendlyByteBuf buf) {
+            return new IdolWaveFx(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(),
+                    buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt());
+        }
+
+        private static void handle(IdolWaveFx msg, Supplier<NetworkEvent.Context> context) {
+            var ctx = context.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> io.madoka.magic.client.renderer.IdolVisuals.acceptWave(msg)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** 服务端 → 客户端：偶像谢幕的演出提示。 */
+    public record IdolFx(Kind kind, int entityId, int durationTicks) {
+        public enum Kind { FINALE }
+
+        public static void sendFinale(ServerPlayer player) {
+            if (player.connection != null && player.connection.connection.channel() != null) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                        new IdolFx(Kind.FINALE, player.getId(), 0));
+            }
+        }
+
+        public static void encode(IdolFx msg, FriendlyByteBuf buf) {
+            buf.writeEnum(msg.kind());
+            buf.writeVarInt(msg.entityId());
+            buf.writeVarInt(msg.durationTicks());
+        }
+
+        public static IdolFx decode(FriendlyByteBuf buf) {
+            return new IdolFx(buf.readEnum(Kind.class), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private static void handle(IdolFx msg, Supplier<NetworkEvent.Context> context) {
+            var ctx = context.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> io.madoka.magic.client.renderer.IdolVisuals.acceptFx(msg)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** 服务端 → 客户端：偶像“喝彩”资源的同步与增减提示。 */
+    public record IdolCheer(int cheer, int max, int delta) {
+        public static void send(ServerPlayer player, int cheer, int max, int delta) {
+            if (player.connection != null && player.connection.connection.channel() != null) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new IdolCheer(cheer, max, delta));
+            }
+        }
+
+        public static void encode(IdolCheer msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.cheer());
+            buf.writeVarInt(msg.max());
+            buf.writeVarInt(msg.delta());
+        }
+
+        public static IdolCheer decode(FriendlyByteBuf buf) {
+            return new IdolCheer(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private static void handle(IdolCheer msg, Supplier<NetworkEvent.Context> context) {
+            var ctx = context.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> io.madoka.magic.client.ClientIdolState.accept(msg)));
+            ctx.setPacketHandled(true);
+        }
     }
 
     /** 服务端 → 客户端：魔女泪雨的范围标注。active=false 表示雨已结束，清除本地状态。 */
@@ -177,13 +273,14 @@ public final class MadokaNetwork {
                         : 1.0F,
                 data.getObsessionStacks(),
                 guiltTotal,
-                io.madoka.magic.spell.PromiseState.remainingTicks(data, gameTime),
-                data.getPromisePool(),
                 attributeValue(player, MadokaAttributes.MAGIC_MANA.get()),
                 MadokaMath.progression(player),
                 data.getDefeatedWitches());
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer), packet);
         ProgressionState.send(serverPlayer);
+        if (data.isTransformed() && "idol".equals(data.getThemeId())) {
+            io.madoka.magic.spell.IdolSpells.syncCheer(serverPlayer);
+        }
     }
 
     private static double attributeValue(Player player, net.minecraft.world.entity.ai.attributes.Attribute attribute) {
@@ -220,10 +317,6 @@ public final class MadokaNetwork {
         public final int obsessionStacks;
         /** 赎罪系：附近敌人的罪责总量（HUD 用）。 */
         public final float guiltTotal;
-        /** 赎罪系：无法偿还的约定剩余 tick（0 = 没有约定）。 */
-        public final int promiseTicks;
-        /** 赎罪系：约定池当前积累的伤害量。 */
-        public final float promisePool;
         /** 魔力上限（属性 {@code MAGIC_MANA}，HUD 魔力条用）。 */
         public final double maxMana;
         /** 当前路线的成长值，魔法少女为纯度，魔女为绝望。 */
@@ -235,7 +328,7 @@ public final class MadokaNetwork {
                          boolean keepIdentity, boolean pendingWitchChoice, List<String> spells,
                          double mana, float witchDir, float witchDist, double causality, double power,
                          int blossomPhase, float blossomBonus, int obsessionStacks,
-                         float guiltTotal, int promiseTicks, float promisePool,
+                         float guiltTotal,
                          double maxMana, double purity, List<String> defeatedWitches) {
             this.taint = taint;
             this.level = level;
@@ -256,8 +349,6 @@ public final class MadokaNetwork {
             this.blossomBonus = blossomBonus;
             this.obsessionStacks = obsessionStacks;
             this.guiltTotal = guiltTotal;
-            this.promiseTicks = promiseTicks;
-            this.promisePool = promisePool;
             this.maxMana = maxMana;
             this.purity = purity;
             this.defeatedWitches = List.copyOf(defeatedWitches);
@@ -286,8 +377,6 @@ public final class MadokaNetwork {
             buf.writeFloat(msg.blossomBonus);
             buf.writeVarInt(msg.obsessionStacks);
             buf.writeFloat(msg.guiltTotal);
-            buf.writeVarInt(msg.promiseTicks);
-            buf.writeFloat(msg.promisePool);
             buf.writeDouble(msg.maxMana);
             buf.writeDouble(msg.purity);
             buf.writeCollection(msg.defeatedWitches, FriendlyByteBuf::writeUtf);
@@ -312,7 +401,7 @@ public final class MadokaNetwork {
             return new SyncState(taint, level, themeId, contracted, transformed, witchPath, ever, keep, pending, spells,
                     buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readDouble(), buf.readDouble(),
                     buf.readVarInt(), buf.readFloat(), buf.readVarInt(),
-                    buf.readFloat(), buf.readVarInt(), buf.readFloat(),
+                    buf.readFloat(),
                     buf.readDouble(), buf.readDouble(), buf.readList(FriendlyByteBuf::readUtf));
         }
 

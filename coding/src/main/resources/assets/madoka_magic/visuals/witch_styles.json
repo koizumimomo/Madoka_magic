@@ -106,5 +106,13 @@
     "crown": "#ffd1e8", "primary": "#f78fb8", "secondary": "#8a4a68",
     "motif": "drop", "accent": "star", "motion": "ripple", "boss_crest": "drop",
     "orbit": {"row": 2, "count": 8, "size": 0.19, "radius": 0.8, "speed": 0.019, "height_spread": 0.55, "frame_ticks": 5}
+  },
+  "idol": {
+    "crown": "#d2b0ff", "primary": "#b36be0", "secondary": "#4a1c68",
+    "motif": "star", "accent": "ribbon", "motion": "parade", "boss_crest": "star"
+  },
+  "idol_player": {
+    "crown": "#ffd3a8", "primary": "#e56593", "secondary": "#a63a63",
+    "motif": "star", "accent": "ribbon", "motion": "invite"
   }
 }

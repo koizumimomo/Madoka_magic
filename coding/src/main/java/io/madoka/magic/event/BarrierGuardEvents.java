@@ -4,6 +4,7 @@ import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.data.MadokaSavedData;
 import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
+import io.madoka.magic.dimension.WitherBarrierScene;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,16 +47,29 @@ public final class BarrierGuardEvents {
         return entity != null && !MadokaDimensions.barrierTheme(entity.level().dimension()).isEmpty();
     }
 
-    /** 「仁慈的虚空」：有场景的结界里，坠出甲板的生存模式玩家传回出生平台上方。 */
+    /** 「仁慈的虚空」：有场景的结界里，坠出甲板/灰烬底的生存模式玩家传回安全点。 */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
                 || player.isCreative() || player.isSpectator()
-                || player.getY() > BarrierScenes.VOID_FLOOR) {
+                || player.getY() >= WitherBarrierScene.RESCUE_Y) {
             return;
         }
         String theme = MadokaDimensions.barrierTheme(player.level().dimension());
-        if (!BarrierScenes.usesVoidRescue(theme)) {
+        if (WitherBarrierScene.THEME.equals(theme)) {
+            var saved = MadokaSavedData.get(player.serverLevel());
+            MadokaSavedData.Entry entry = saved.getEnter(player.getUUID());
+            var encounter = entry != null ? saved.getEncounter(entry.getEncounter()) : null;
+            if (encounter == null || !WitherBarrierScene.isBuilt(player.serverLevel(), encounter.arena())) {
+                return;
+            }
+            BlockPos back = WitherBarrierScene.rescuePoint(encounter.arena(), player.position());
+            player.teleportTo(player.serverLevel(), back.getX() + 0.5D, back.getY(), back.getZ() + 0.5D,
+                    player.getYRot(), player.getXRot());
+            player.fallDistance = 0.0F;
+            return;
+        }
+        if (player.getY() > BarrierScenes.VOID_FLOOR || !BarrierScenes.usesVoidRescue(theme)) {
             return;
         }
         var saved = MadokaSavedData.get(player.serverLevel());

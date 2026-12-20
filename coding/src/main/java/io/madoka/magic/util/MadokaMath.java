@@ -5,6 +5,7 @@ import io.madoka.magic.data.MagicalGirl;
 import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.registry.MadokaAttributes;
 import io.madoka.magic.spell.BlossomState;
+import io.madoka.magic.spell.IdolSpells;
 import io.madoka.magic.spell.MadokaPassives;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -154,12 +155,13 @@ public final class MadokaMath {
     public static double outgoingDamageMultiplier(Player player) {
         var data = PlayerMadokaData.of(player);
         if (data.isWitchPath()) {
-            return damageDealtMultiplier(player);
+            return damageDealtMultiplier(player) * IdolSpells.gazeDamageMultiplier(player);
         }
         long now = player.level().getGameTime();
         return damageDealtMultiplier(player) * BlossomState.getDamageMultiplier(data, now)
                 * MadokaPassives.obsessionMultiplier(data, now) * MadokaPassives.emberMultiplier(data)
-                * (data.isHalfWitch() ? halfWitchDamageDealt(data) : 1.0D);
+                * (data.isHalfWitch() ? halfWitchDamageDealt(data) : 1.0D)
+                * IdolSpells.gazeDamageMultiplier(player);
     }
 
     /** Attacker-side result, before the target's damage modifiers and armor. */

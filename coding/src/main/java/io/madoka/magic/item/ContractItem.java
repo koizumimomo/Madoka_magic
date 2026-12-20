@@ -172,6 +172,7 @@ public class ContractItem extends Item {
         }
         data.save(player);
         PlayerTransformation.applyAttributes(player);
+        io.madoka.magic.event.PlayerEvents.ensureNightVision(player, data, true);
         if (firstContract && player.connection != null && player.connection.connection.channel() != null) {
             player.serverLevel().getChunkSource().move(player);
         }

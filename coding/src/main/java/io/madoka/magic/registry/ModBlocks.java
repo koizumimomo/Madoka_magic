@@ -3,6 +3,7 @@ package io.madoka.magic.registry;
 import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.block.AltarBlock;
 import io.madoka.magic.block.DisplayRingBlock;
+import io.madoka.magic.block.MermaidStageBlock;
 import io.madoka.magic.block.WildflowerBlock;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
@@ -31,6 +32,11 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DISPLAY_RING = BLOCKS.register("display_ring",
             () -> new DisplayRingBlock(BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
                     .strength(2.0F).noOcclusion().pushReaction(PushReaction.BLOCK)));
+
+    // 场景专用，无 BlockItem；采下时沿用深板岩地砖的掉落。
+    public static final RegistryObject<MermaidStageBlock> MERMAID_STAGE = BLOCKS.register("mermaid_stage",
+            () -> new MermaidStageBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_TILES)
+                    .lootFrom(() -> Blocks.DEEPSLATE_TILES)));
 
     public record BarrierFloor(RegistryObject<Block> block, Block previous) {}
 

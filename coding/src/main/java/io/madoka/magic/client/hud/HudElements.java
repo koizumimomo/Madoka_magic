@@ -44,6 +44,24 @@ public final class HudElements {
         }
     }
 
+    public static final class IdolCheer implements HudElement {
+        @Override public String id() { return "idol_cheer"; }
+        @Override public HudAnchor defaultAnchor() { return HudAnchor.BOTTOM_LEFT; }
+        @Override public int defaultOffsetX() { return 12; }
+        @Override public int defaultOffsetY() { return 176; }
+        @Override public int width() { return io.madoka.magic.client.renderer.IdolCheerHud.WIDTH; }
+        @Override public int height() { return io.madoka.magic.client.renderer.IdolCheerHud.HEIGHT; }
+        @Override public boolean visible() {
+            return ClientMadokaState.isTransformed() && "idol".equals(ClientMadokaState.getThemeId());
+        }
+        @Override public void render(GuiGraphics graphics, int x, int y) {
+            io.madoka.magic.client.renderer.IdolCheerHud.render(graphics, x, y, false);
+        }
+        @Override public void renderPreview(GuiGraphics graphics, int x, int y) {
+            io.madoka.magic.client.renderer.IdolCheerHud.render(graphics, x, y, true);
+        }
+    }
+
     /** 左下角灵魂宝石。 */
     public static final class SoulGem implements HudElement {
         @Override
@@ -159,7 +177,8 @@ public final class HudElements {
                 int overlay = (int) Math.ceil(19 * Math.min(1, remaining / ClientProgression.cooldownLength(id)));
                 graphics.fill(columnX + 2, rowY + 21 - overlay, columnX + 21, rowY + 21, 0xa015101e);
                 String time = String.format(java.util.Locale.ROOT, remaining >= 200 ? "%.0fs" : "%.1fs", remaining / 20);
-                String name = font.plainSubstrByWidth(Component.translatable(entry.nameKey()).getString(), 65);
+                String name = font.plainSubstrByWidth(Component.translatable(
+                        io.madoka.magic.client.SkillNames.nameKey(entry.nameKey())).getString(), 65);
                 graphics.drawString(font, name, columnX + 25, rowY + 3, 0xffdfd1ea, false);
                 graphics.drawString(font, time, columnX + 116 - font.width(time), rowY + 3, 0xffe9c883, false);
                 graphics.fill(columnX + 25, rowY + 17, columnX + 116, rowY + 20, 0xff49394f);

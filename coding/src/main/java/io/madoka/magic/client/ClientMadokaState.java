@@ -39,10 +39,6 @@ public final class ClientMadokaState {
     private static int obsessionStacks;
     /** 赎罪系：附近敌人的罪责总量。 */
     private static float guiltTotal;
-    /** 赎罪系：无法偿还的约定剩余 tick（0 = 没有约定）。 */
-    private static int promiseTicks;
-    /** 赎罪系：约定池当前积累的伤害量。 */
-    private static float promisePool;
 
     private ClientMadokaState() {
     }
@@ -74,8 +70,6 @@ public final class ClientMadokaState {
         blossomBonus = packet.blossomBonus;
         obsessionStacks = packet.obsessionStacks;
         guiltTotal = packet.guiltTotal;
-        promiseTicks = packet.promiseTicks;
-        promisePool = packet.promisePool;
     }
 
     /** 污染值（0~100）。 */
@@ -183,21 +177,6 @@ public final class ClientMadokaState {
         return guiltTotal;
     }
 
-    /** 赎罪系：无法偿还的约定剩余 tick（0 = 没有约定）。 */
-    public static int getPromiseTicks() {
-        return promiseTicks;
-    }
-
-    /** 赎罪系：约定池当前积累的伤害量。 */
-    public static float getPromisePool() {
-        return promisePool;
-    }
-
-    /** 是否正处于"无法偿还的约定"中。 */
-    public static boolean isPromised() {
-        return promiseTicks > 0;
-    }
-
     public static io.madoka.magic.data.MagicalGirl getTheme() {
         return io.madoka.magic.data.MagicalGirlRegistry.get(themeId);
     }
@@ -228,7 +207,5 @@ public final class ClientMadokaState {
         blossomBonus = 1.0F;
         obsessionStacks = 0;
         guiltTotal = 0.0F;
-        promiseTicks = 0;
-        promisePool = 0.0F;
     }
 }

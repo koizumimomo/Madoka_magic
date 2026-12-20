@@ -34,6 +34,15 @@ import java.util.Map;
 public final class WitchBarrierSky {
     private static final ResourceKey<Level> MERMAID_DIMENSION = MadokaDimensions.witchLevel(WitchTypes.MERMAID);
     private static final ResourceKey<Level> ABYSS_DIMENSION = MadokaDimensions.witchLevel("the_leviathan");
+    private static final ResourceKey<Level> STORM_DIMENSION = MadokaDimensions.witchLevel("scylla");
+    private static final ResourceKey<Level> CALDERA = MadokaDimensions.witchLevel("brunhilde");
+    private static final ResourceLocation METEOR = ResourceLocation.fromNamespaceAndPath(
+            MadokaMagic.MODID, "textures/environment/brunhilde_meteor.png");
+    private static final ResourceKey<Level> TEA_DIMENSION = MadokaDimensions.witchLevel("annegret");
+    private static final ResourceLocation TEA_DIAL = ResourceLocation.fromNamespaceAndPath(
+            MadokaMagic.MODID, "textures/environment/tea_dial.png");
+    private static final ResourceKey<Level> TOMB_DIMENSION = MadokaDimensions.witchLevel("ancient_remnant");
+    private static final ResourceKey<Level> IDOL_DIMENSION = MadokaDimensions.witchLevel("idol");
     private static final Map<ResourceKey<Level>, Sky> SKIES = Map.ofEntries(
             sky("sacrifice", 0x5a493d, 0x543319, 0x372619),
             sky("take", 0x58362a, 0x4d2b1c, 0x2b1712),
@@ -44,15 +53,16 @@ public final class WitchBarrierSky {
             sky("candeloro", 0x66422f, 0x6c3724, 0x4e2b21),
             sky(WitchTypes.MERMAID, 0x375f61, 0x112931, 0x071016),
             sky(WitchTypes.OPHELIA, 0x421f23, 0x3c1d20, 0x271417),
+            sky("idol", 0x5a1c34, 0x3a1a30, 0x1a0d29),
             sky(WitchTypes.GLUTTONY, 0x3c4327, 0x2c321e, 0x202618),
-            sky("brunhilde", 0x684437, 0x492f2e, 0x241b25),
+            sky("brunhilde", 0xf88345, 0x9b3430, 0x24142b),
             sky("sieglinde", 0x77705a, 0x5c594c, 0x393a37),
-            sky("annegret", 0x745059, 0x543344, 0x302333),
+            sky("annegret", 0xffbb99, 0xb85979, 0x381d41),
             sky("netherite_monstrosity", 0x654536, 0x4d302a, 0x261d24),
             sky("ignis", 0x79412f, 0x572b2d, 0x2b1925),
             sky("the_leviathan", 0x372940, 0x281a38, 0x151222),
             sky("amethyst_crab", 0x65516e, 0x4b385c, 0x251d34),
-            sky("ancient_remnant", 0x666468, 0x485765, 0x303e50),
+            sky("ancient_remnant", 0x875638, 0x623729, 0x231c27),
             sky("scylla", 0x2d505b, 0x1b3545, 0x112333),
             sky("ender_guardian", 0x4f5d52, 0x34473f, 0x1e302d),
             sky("the_harbinger", 0x62505e, 0x443849, 0x292535),
@@ -94,7 +104,21 @@ public final class WitchBarrierSky {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            drawPanorama(view, sky.panorama());
+            var mc = Minecraft.getInstance();
+            var key = mc.level.dimension();
+            // 未附带远景画时保留渐变天空，不画紫黑缺图。
+            if (CALDERA.equals(key)) {
+                drawLastImpact(view, mc.level.getGameTime(), event.getPartialTick());
+            } else if (!(IDOL_DIMENSION.equals(key) || TEA_DIMENSION.equals(key) || STORM_DIMENSION.equals(key) || TOMB_DIMENSION.equals(key) || ABYSS_DIMENSION.equals(key))
+                    || mc.getResourceManager().getResource(sky.panorama()).isPresent()) {
+                drawPanorama(view, sky.panorama());
+            }
+            if (TEA_DIMENSION.equals(key)) {
+                drawTeaTime(view, mc.level.getGameTime(), event.getPartialTick());
+            }
+            if (STORM_DIMENSION.equals(key)) {
+                drawSquall(view, mc.level.getGameTime(), event.getPartialTick());
+            }
             if (MERMAID_DIMENSION.equals(Minecraft.getInstance().level.dimension())) {
                 double time = (Minecraft.getInstance().level.getGameTime() % 72000L + event.getPartialTick()) / 20.0;
                 drawStaves(view, time);
@@ -231,6 +255,134 @@ public final class WitchBarrierSky {
         float v = 0.25F + 0.32F * radial * Mth.cos(angle);
         int alpha = Math.round(255 * smooth(Mth.clamp((elevation - CAP_START) / 18.0F, 0, 1)));
         texturedVertex(buffer, view, angle, elevation, u, v, alpha);
+    }
+
+    /** 风暴只在天幕上移动，闪光局限在远处云层，不改变世界天气，也不产生雷击实体。 */
+    private static void drawSquall(Matrix4f view, long ticks, float partial) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float t = (ticks % 2400 + partial) / 2400.0F;
+        float bolt = TURN * ((ticks / 193 % 7) / 7.0F + 0.025F);
+        float flare = Math.max(0, 1 - (ticks % 193 + partial) / 12.0F);
+        for (int layer = 0; layer < 5; layer++) {
+            for (int i = 0; i < 96; i++) {
+                float a = i * TURN / 96, next = (i+1) * TURN / 96;
+                for (int j = 0; j < 4; j++) {
+                    float angle = j == 0 || j == 3 ? a : next;
+                    float offset = angle + t * TURN * (layer % 2 == 0 ? 1 : -1);
+                    float base = 9 + layer * 10 + 5 * Mth.sin(offset*3 + layer) + 2 * Mth.cos(offset*8);
+                    int glint = (int)(135 * flare * Math.pow(Math.max(0, Mth.cos(angle-bolt)), 14));
+                    skyVertex(b, view, angle, j < 2 ? base : base+17)
+                            .color(13+glint, 28+glint, 48+glint, j < 2 ? 184 : 0).endVertex();
+                }
+            }
+        }
+        if (flare > 0) {
+            float x = bolt;
+            for (int i = 0; i < 11; i++) {
+                float nx = x + (i % 3 == 1 ? 0.054F : -0.019F);
+                int y = 47 - 4*i, alpha = (int)(flare*235);
+                skyVertex(b, view, x, y).color(190,235,255,alpha).endVertex();
+                skyVertex(b, view, x+0.009F, y).color(190,235,255,alpha).endVertex();
+                skyVertex(b, view, nx+0.007F, y-4).color(178,215,255,alpha).endVertex();
+                skyVertex(b, view, nx, y-4).color(178,215,255,alpha).endVertex();
+                x = nx;
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+    }
+
+    /** 正南火山上方的撞击瞬间。余烬、碎星和脉冲光环只在天球上绘制。 */
+    private static void drawLastImpact(Matrix4f view, long ticks, float partial) {
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float time = ((ticks % 1200L) + partial) / 1200F;
+        for (int i=0; i<192; i++) {
+            boolean falling = i%6==0;
+            float f = (time*(falling ? 6 : 2) + i*.618034F)%1;
+            float a = i*TURN/192 + (falling ? f*.21F : .07F*Mth.sin(time*TURN+i));
+            float y = falling ? 74-66*f : 3+56*f;
+            float h = falling ? 5 : .6F;
+            float w = (falling ? .004F : .003F)/Mth.cos(y*Mth.DEG_TO_RAD);
+            int alpha = (int)(207*Mth.sin(f*TURN/2));
+            float tail = falling ? a-.018F : a;
+            skyVertex(b,view,a-w,y).color(255,136,58,alpha).endVertex();
+            skyVertex(b,view,a,y-.25F).color(255,240,165,alpha).endVertex();
+            skyVertex(b,view,a+w,y).color(255,187,90,alpha).endVertex();
+            skyVertex(b,view,tail,y+h).color(240,58,24,0).endVertex();
+        }
+        Matrix4f rock = new Matrix4f(view).rotateX(-33*Mth.DEG_TO_RAD).translate(0,0,RADIUS);
+        for (int i=0; i<96; i++) {
+            float a = i*TURN/96, next = (i+1)*TURN/96;
+            float glow = 14+Mth.sin(time*TURN*10);
+            for (int j=0; j<4; j++) {
+                float angle = j==0 || j==3 ? a : next;
+                float r = j<2 ? 6 : glow;
+                b.vertex(rock,r*Mth.sin(angle),r*Mth.cos(angle),0).color(255,98,21,j<2 ? 202 : 0).endVertex();
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0,METEOR);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int j=0; j<4; j++) {
+            int u = j==1 || j==2 ? 1 : 0, v = j<2 ? 0 : 1;
+            b.vertex(rock,8-16*u,8-16*v,0).uv(u,v).color(255,255,255,255).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+    }
+
+    /** 糖珠帷幔和倒走的饼干钟。正南看去为屏幕右方的是世界 -X。 */
+    private static void drawTeaTime(Matrix4f view, long ticks, float partial) {
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float t = TURN * ((ticks % 2400L + partial) / 2400.0F);
+        for (int i = 0; i < 240; i++) {
+            float a = TURN * i / 240;
+            float drape = 23 - 9 * Mth.cos(a * 12);
+            pearl(b, view, a, drape, i % 20 == 0 ? 1.2F : .45F, 195);
+            pearl(b, view, a, drape + 3, .23F, 156);
+            // 零散糖星缓慢上浮，只画在天幕上，不往视线前叠粒子。
+            float f = (i * .618034F + t / TURN) % 1;
+            pearl(b, view, a + .08F * Mth.sin(t + i), 6 + 67*f,
+                    .18F + .23F * (i % 3), (int)(185 * Mth.sin(f * (float)Math.PI)));
+        }
+        BufferUploader.drawWithShader(b.end());
+
+        Matrix4f dial = new Matrix4f(view).rotateX(-39 * Mth.DEG_TO_RAD).translate(0, 0, RADIUS);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, TEA_DIAL);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int j = 0; j < 4; j++) {
+            int u = j == 1 || j == 2 ? 1 : 0, v = j < 2 ? 0 : 1;
+            b.vertex(dial, 8-16*u, 8-16*v, 0).uv(u,v).color(255,255,255,255).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float hour = TURN * ((ticks % 14400L + partial) / 14400.0F);
+        hand(b, dial, hour - TURN/3, 3.3F, .29F);
+        hand(b, dial, 12 * hour, 4.9F, .14F);
+        BufferUploader.drawWithShader(b.end());
+    }
+
+    private static void pearl(BufferBuilder b, Matrix4f view, float a, float y, float r, int alpha) {
+        float w = r * Mth.DEG_TO_RAD / Mth.cos(y * Mth.DEG_TO_RAD);
+        skyVertex(b, view, a-w, y).color(255,211,178,alpha).endVertex();
+        skyVertex(b, view, a, y+r).color(255,255,230,alpha).endVertex();
+        skyVertex(b, view, a+w, y).color(255,233,203,alpha).endVertex();
+        skyVertex(b, view, a, y-r).color(255,184,167,alpha).endVertex();
+    }
+
+    private static void hand(BufferBuilder b, Matrix4f dial, float angle, float length, float width) {
+        Matrix4f m = new Matrix4f(dial).rotateZ(-angle);
+        b.vertex(m, -width, -.55F, 0).color(88,20,51,255).endVertex();
+        b.vertex(m, width, -.55F, 0).color(88,20,51,255).endVertex();
+        b.vertex(m, width*.5F, length, 0).color(122,33,53,255).endVertex();
+        b.vertex(m, -width*.5F, length, 0).color(122,33,53,255).endVertex();
     }
 
     private static void drawStaves(Matrix4f view, double time) {

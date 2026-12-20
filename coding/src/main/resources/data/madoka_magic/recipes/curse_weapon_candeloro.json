@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_candeloro"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "candeloro"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_candeloro"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

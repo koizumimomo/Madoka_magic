@@ -24,7 +24,7 @@ public final class GemSpace {
     public static final String MOD_ID = io.madoka.magic.MadokaMagic.MODID;
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
     static final RegistryObject<MenuType<GemSpaceMenu>> MENU = MENUS.register("gem_space", () -> IForgeMenuType.create(GemSpaceMenu::new));
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "10";
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(MOD_ID, "gem_space"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -67,27 +67,31 @@ public final class GemSpace {
                     ServerPlayer player = ctx.get().getSender();
                     if (player != null) GemSpaceContainerTransfer.collect(player, msg.menuId);
                 }).add();
-        CHANNEL.messageBuilder(CraftStored.class, 5, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((msg, buf) -> {
-                    buf.writeVarInt(msg.menuId()).writeResourceLocation(msg.recipeId());
-                    buf.writeBoolean(msg.toStorage());
-                    buf.writeVarInt(msg.amount());
-                })
-                .decoder(buf -> new CraftStored(buf.readVarInt(), buf.readResourceLocation(), buf.readBoolean(), buf.readVarInt()))
-                .consumerMainThread((msg, ctx) -> {
-                    ServerPlayer player = ctx.get().getSender();
-                    if (player != null && player.containerMenu instanceof GemSpaceMenu menu
-                            && menu.containerId == msg.menuId && menu.stillValid(player)) {
-                        long tick = player.level().getGameTime();
-                        if (menu.lastStoredCraftTick == tick) return;
-                        menu.lastStoredCraftTick = tick;
-                        GemSpaceCrafting.craft(player, menu, msg.recipeId, msg.toStorage, msg.amount);
-                    }
-                }).add();
+        CHANNEL.messageBuilder(GemSpaceCraftPreview.Request.class, 5, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GemSpaceCraftPreview.Request::encode).decoder(GemSpaceCraftPreview.Request::decode)
+                .consumerMainThread((msg, ctx) -> withCraftMenu(ctx.get().getSender(), msg.menuId(),
+                        (player, menu) -> GemSpaceCraftPreview.request(player, menu, msg))).add();
         CHANNEL.messageBuilder(CraftFeedback.class, 6, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((msg, buf) -> buf.writeVarInt(msg.menuId).writeComponent(msg.text))
-                .decoder(buf -> new CraftFeedback(buf.readVarInt(), buf.readComponent()))
+                .encoder((msg, buf) -> buf.writeVarInt(msg.menuId).writeVarInt(msg.ticket).writeComponent(msg.text))
+                .decoder(buf -> new CraftFeedback(buf.readVarInt(), buf.readVarInt(), buf.readComponent()))
                 .consumerMainThread((msg, ctx) -> GemSpaceClient.apply(msg)).add();
+        CHANNEL.messageBuilder(GemSpaceCraftPreview.View.class, 7, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(GemSpaceCraftPreview.View::encode).decoder(GemSpaceCraftPreview.View::decode)
+                .consumerMainThread((msg, ctx) -> GemSpaceClient.apply(msg)).add();
+        CHANNEL.messageBuilder(GemSpaceCraftPreview.Page.class, 8, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GemSpaceCraftPreview.Page::encode).decoder(GemSpaceCraftPreview.Page::decode)
+                .consumerMainThread((msg, ctx) -> withCraftMenu(ctx.get().getSender(), msg.menuId(),
+                        (player, menu) -> GemSpaceCraftPreview.page(player, menu, msg))).add();
+        CHANNEL.messageBuilder(GemSpaceCraftPreview.Confirm.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GemSpaceCraftPreview.Confirm::encode).decoder(GemSpaceCraftPreview.Confirm::decode)
+                .consumerMainThread((msg, ctx) -> withCraftMenu(ctx.get().getSender(), msg.menuId(),
+                        (player, menu) -> GemSpaceCraftPreview.confirm(player, menu, msg))).add();
+    }
+
+    private static void withCraftMenu(ServerPlayer player, int menuId,
+                                      java.util.function.BiConsumer<ServerPlayer, GemSpaceMenu> operation) {
+        if (player != null && !player.isSpectator() && player.containerMenu instanceof GemSpaceMenu menu
+                && menu.containerId == menuId && menu.stillValid(player)) operation.accept(player, menu);
     }
 
     /** <p>工作台常驻，打开侧边工具时保留九宫格里的材料。</p> */
@@ -113,8 +117,7 @@ public final class GemSpace {
     record Open() {}
     record Rename(int menuId, String name) {}
     record CollectContainer(int menuId) {}
-    record CraftStored(int menuId, ResourceLocation recipeId, boolean toStorage, int amount) {}
-    record CraftFeedback(int menuId, Component text) {}
+    record CraftFeedback(int menuId, int ticket, Component text) {}
 
     record Action(int menuId, int version, int action, int mode) {
         void encode(FriendlyByteBuf buf) {

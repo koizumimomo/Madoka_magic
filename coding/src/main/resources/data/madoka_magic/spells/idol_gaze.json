@@ -1,0 +1,21 @@
+{
+  "type": "madoka_magic:idol_gaze",
+  "active": false,
+  "name_key": "spell.madoka_magic.idol_gaze",
+  "desc_key": "spell.madoka_magic.idol_gaze.desc",
+  "icon": "madoka_magic:textures/gui/spells/idol_gaze.png",
+  "cooldown": 0,
+  "mana_cost": 0.0,
+  "taint_on_cast": 0.0,
+  "unlock_level": 1,
+  "parameters": {
+    "range": 24.0,
+    "angle_degrees": 80.0,
+    "max_viewers": 10,
+    "attack_per_viewer": 1.0,
+    "armor_per_viewer": 1.0,
+    "toughness_per_viewer": 0.5,
+    "damage_per_viewer": 0.04,
+    "update_interval_ticks": 5.0
+  }
+}

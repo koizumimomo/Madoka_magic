@@ -293,10 +293,11 @@ public final class ContractWeaponEvents {
             return false;
         }
         Entity direct = source.getDirectEntity();
-        // 近战 playerAttack 的直接来源就是玩家自己（不是 null）
+        // 近战 playerAttack 的直接来源就是玩家自己（不是 null）；技能伤害的 direct 也是玩家，
+        // 不能把它误判成原版弹射物，否则不持伴生武器的技能会被压成 1 点。
         boolean melee = direct == player && source.is(DamageTypes.PLAYER_ATTACK)
                 && Long.valueOf(player.serverLevel().getGameTime()).equals(MELEE_TICKS.get(player));
-        boolean vanillaProjectile = direct != null && "minecraft".equals(
+        boolean vanillaProjectile = direct != null && direct != player && "minecraft".equals(
                 BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace());
         if (!melee && !vanillaProjectile) {
             return false;

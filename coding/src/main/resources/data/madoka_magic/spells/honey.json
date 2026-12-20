@@ -1,9 +1,10 @@
 {
   "type": "madoka_magic:honey",
+  "active": false,
   "icon": "madoka_magic:textures/gui/spells/honey.png",
-  "cooldown": 7,
-  "mana_cost": 14.0,
-  "taint_on_cast": 0.4,
+  "cooldown": 0,
+  "mana_cost": 0.0,
+  "taint_on_cast": 0.0,
   "unlock_level": 10,
   "parameters": {
     "range": 12.0,

@@ -22,7 +22,6 @@ import io.madoka.magic.spell.BlossomState;
 import io.madoka.magic.spell.DamageContext;
 import io.madoka.magic.spell.MadokaPassives;
 import io.madoka.magic.spell.PollenTracker;
-import io.madoka.magic.spell.PromiseState;
 import io.madoka.magic.spell.SpellCasting;
 import io.madoka.magic.spell.SpellEffects;
 import io.madoka.magic.spell.SpellRegistry;
@@ -94,10 +93,16 @@ public class TaintEvents {
             event.setAmount((float) (event.getAmount() * Faction.sameFactionDamageMultiplier()));
         }
 
-        // 无法偿还的约定（赎罪系 C-4）：目标对玩家造成的伤害只吃 30%，其余进约定池。
-        // 放在所有倍率之后结算，保证"约定池 = 玩家实际少吃的那部分"。
-        if (victim instanceof ServerPlayer victimPlayer && source != null && !event.isCanceled()) {
-            event.setAmount(PromiseState.reduceIncomingDamage(victimPlayer, source, event.getAmount()));
+        // 赎偿（赎罪系 C 被动）：固定减伤，放在所有倍率之后；sin_mark 记录减伤后的实际伤害。
+        if (victim instanceof ServerPlayer victimPlayer && !event.isCanceled()) {
+            PlayerMadokaData data = PlayerMadokaData.of(victimPlayer);
+            if (data.isTransformed()) {
+                var repay = SpellRegistry.get("atonement_repay");
+                if (repay != null && SpellRegistry.passivesOf(data).stream()
+                        .anyMatch(def -> "atonement_repay".equals(def.id()))) {
+                    event.setAmount((float) (event.getAmount() * (1.0D - repay.parameter("reduction"))));
+                }
+            }
         }
     }
 
@@ -321,8 +326,7 @@ public class TaintEvents {
             return;
         }
         PlayerMadokaData data = PlayerMadokaData.of(player);
-        // 玩家死亡：赎罪系的约定与荆棘全部作废（约定失败 → 池子清空）
-        PromiseState.clear(player);
+        // 玩家死亡：赎罪系的荆棘作废
         ThornTracker.clear(player.getUUID());
         PollenTracker.clear(player.getUUID());
         boolean wasTransformed = data.isTransformed();
@@ -416,11 +420,10 @@ public class TaintEvents {
                 current.load(previous.save());
             }
         }
-        // 死亡 = 约定失败：数据虽然被复制过来，但约定与荆棘都要清掉
+        // 死亡后荆棘也要清掉
         if (event.isWasDeath()) {
             data.setTransformed(false);
             data.setWeakened(false);
-            data.clearPromise();
             ThornTracker.clear(event.getOriginal().getUUID());
         }
         data.save(event.getEntity());

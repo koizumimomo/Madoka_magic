@@ -87,9 +87,26 @@ public final class BarrierPropEntity extends Entity implements GeoEntity {
         return false;
     }
 
-    /** 渲染剔除盒按最宽的道具（拱门 5.8×6.1 格）给足，避免模型边缘被整体剔除。 */
+    /** 宽高仅影响视锥剔除，不扩大实体碰撞。 */
     @Override
     public AABB getBoundingBoxForCulling() {
+        switch (getVariant()) {
+            case "caldera_maw":
+                return new AABB(getX()-12, getY()-1, getZ()-12, getX()+12, getY()+19, getZ()+12);
+            case "caldera_standard", "caldera_drum":
+                return new AABB(getX()-6, getY()-1, getZ()-6, getX()+6, getY()+15, getZ()+6);
+            case "tea_pour":
+                return new AABB(getX()-9, getY()-1, getZ()-9, getX()+9, getY()+16, getZ()+9);
+            case "tea_pawn":
+            case "tea_chalice":
+                return new AABB(getX()-5, getY()-1, getZ()-5, getX()+5, getY()+12, getZ()+5);
+            case "king_rib", "buried_eclipse":
+                return new AABB(getX()-10, getY()-1, getZ()-10, getX()+10, getY()+19, getZ()+10);
+            case "tide_sentinel":
+                return new AABB(getX()-8, getY()-1, getZ()-8, getX()+8, getY()+14, getZ()+8);
+            case "abyss_bell":
+                return new AABB(getX()-5, getY()-1, getZ()-5, getX()+5, getY()+9, getZ()+5);
+        }
         if ("giant_spoon".equals(getVariant())) {
             // 巨勺长约 12 格、可任意偏航：给一个对称的大盒
             return new AABB(getX() - 8.5D, getY() - 1.0D, getZ() - 8.5D,

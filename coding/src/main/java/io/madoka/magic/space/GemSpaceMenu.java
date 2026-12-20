@@ -44,16 +44,11 @@ public final class GemSpaceMenu extends AbstractContainerMenu {
     static final int DATA_TAINT = 6;
 
     final Player owner;
-    long lastStoredCraftTick = Long.MIN_VALUE;
-    private boolean craftToStorage = true;
-    private int craftAmount = 1;
+    long lastCraftPreviewTick = Long.MIN_VALUE;
+    GemSpaceCraftPreview.Pending pendingCraft;
+    boolean craftToStorage = true;
     net.minecraft.network.chat.Component craftFeedback;
     long craftFeedbackUntil;
-
-    boolean craftToStorage() { return craftToStorage; }
-    void setCraftToStorage(boolean value) { craftToStorage = value; }
-    int craftAmount() { return craftAmount; }
-    void cycleCraftAmount() { craftAmount = craftAmount == 1 ? 8 : craftAmount == 8 ? 16 : craftAmount == 16 ? 32 : 1; }
     /** 主工作台：画在右侧工作区里。 */
     final GemSpaceStation station;
     final AbstractContainerMenu stationMenu;
@@ -259,7 +254,7 @@ public final class GemSpaceMenu extends AbstractContainerMenu {
         }
     }
 
-    private static boolean sameEntries(List<GemSpaceStore.Entry> a, List<GemSpaceStore.Entry> b) {
+    static boolean sameEntries(List<GemSpaceStore.Entry> a, List<GemSpaceStore.Entry> b) {
         if (a.size() != b.size()) return false;
         for (int i = 0; i < a.size(); i++) {
             if (!GemSpaceStore.same(a.get(i).item(), b.get(i).item()) || !a.get(i).count().equals(b.get(i).count())) return false;

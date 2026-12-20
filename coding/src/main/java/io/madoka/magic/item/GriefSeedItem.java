@@ -22,13 +22,13 @@ import java.util.List;
 /**
  * 悲叹之种（grief_seed）—— 净化污染值，耐久制。
  *
- * <p>耐久上限 24（注册时写死，见 {@code ModItems.GRIEF_SEED}），每次使用扣
+ * <p>耐久上限 24（注册时写死，见 {@code ModItems.GRIEF_SEEDS}），每次使用扣
  * {@link MadokaConfig#SEED_DURABILITY_PER_USE} 点，也就是一颗用三次。
  * 每次净化 {@link MadokaConfig#SEED_CLEANSE_BASE} + 当前污染 ×
  * {@link MadokaConfig#SEED_CLEANSE_PERCENT}（向下取整），污染越高越划算；
  * 耐久耗尽物品消失。</p>
  *
- * <p>物品变体记录魔女来源，旧悲叹之种仍从 {@code theme} NBT 读取。</p>
+ * <p>物品变体记录魔女来源。</p>
  *
  * <p>耐久直接走 {@link ItemStack#setDamageValue} 而非 hurtAndBreak，
  * 配合 {@link #isEnchantable}/{@link #isBookEnchantable} 双保险，免疫耐久附魔。</p>
@@ -36,34 +36,16 @@ import java.util.List;
 public class GriefSeedItem extends Item {
     private final String witch;
 
-    /** 通用悲叹之种的魔女来源，用于命名与贴图。 */
-    public static final String OWNER_TAG = "theme";
     private static final String PLAYER_SOURCE = "witchPlayerName";
-
-    public GriefSeedItem(Properties properties) {
-        this(properties, "");
-    }
 
     public GriefSeedItem(Properties properties, String witch) {
         super(properties);
         this.witch = witch;
     }
 
-    /** 打上魔女主题印记（传 null/空串则清除）。 */
-    public static void setOwner(ItemStack stack, String theme) {
-        if (theme == null || theme.isEmpty()) {
-            stack.removeTagKey(OWNER_TAG);
-        } else {
-            stack.getOrCreateTag().putString(OWNER_TAG, theme);
-        }
-    }
-
     /** 读取魔女主题印记；没有返回空串。 */
     public static String getOwner(ItemStack stack) {
-        if (stack.getItem() instanceof GriefSeedItem seed && !seed.witch.isEmpty()) {
-            return seed.witch;
-        }
-        return stack.hasTag() ? stack.getTag().getString(OWNER_TAG) : "";
+        return stack.getItem() instanceof GriefSeedItem seed ? seed.witch : "";
     }
 
     public static ItemStack fromWitch(String witch) {

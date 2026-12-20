@@ -80,6 +80,23 @@ public final class TransformationVisuals {
         return form != null && !form.state().witch() ? form.state().theme() : "";
     }
 
+    /** 当前形态的主题（魔女形态也返回），未变身返回空串。 */
+    public static String activeTheme(AbstractClientPlayer player) {
+        if (player == Minecraft.getInstance().player) {
+            return ClientMadokaState.isTransformed() ? ClientMadokaState.getThemeId() : "";
+        }
+        var form = trackedForm(player);
+        return form != null && form.state().transformed() ? form.state().theme() : "";
+    }
+
+    public static boolean isWitch(AbstractClientPlayer player) {
+        if (player == Minecraft.getInstance().player) {
+            return ClientMadokaState.isWitchPath();
+        }
+        var form = trackedForm(player);
+        return form != null && form.state().witch();
+    }
+
     private static Form trackedForm(AbstractClientPlayer player) {
         var form = FORMS.get(player.getUUID());
         return form != null && form.level() == player.level() && form.state().entityId() == player.getId() ? form : null;
@@ -183,6 +200,9 @@ public final class TransformationVisuals {
             boolean witch = local ? ClientMadokaState.isWitchPath() : form.state().witch();
             boolean halfWitch = tracked && form.state().halfWitch();
             String theme = local ? ClientMadokaState.getThemeId() : form.state().theme();
+            if ("idol".equals(theme)) {
+                continue;
+            }
             boolean firstPerson = camera.getEntity() == player && client.options.getCameraType().isFirstPerson();
             Vec3 center = player.getPosition(partialTick);
             double ticks = player.tickCount + (double) partialTick + player.getId() % 180;

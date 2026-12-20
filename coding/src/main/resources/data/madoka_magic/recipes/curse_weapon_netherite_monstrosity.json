@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_netherite_monstrosity"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "netherite_monstrosity"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_netherite_monstrosity"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

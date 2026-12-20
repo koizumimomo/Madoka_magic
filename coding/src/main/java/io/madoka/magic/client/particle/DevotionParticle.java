@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.madoka.magic.entity.MourningWitchCombat;
 import io.madoka.magic.registry.ModParticles;
 import io.madoka.magic.registry.ModParticles.Devotion;
+import io.madoka.magic.registry.ModParticles.Idol;
 import io.madoka.magic.registry.ModParticles.Take;
 import io.madoka.magic.registry.ModParticles.Witch;
 import net.minecraft.client.Camera;
@@ -87,6 +88,37 @@ public final class DevotionParticle extends TextureSheetParticle {
                 case SLASH, MARK, PULSE -> true;
                 default -> false;
             };
+            register(event, effect.get(), style, scaled);
+        }
+        for (Idol effect : Idol.values()) {
+            String id = effect.name();
+            Style style;
+            boolean scaled = false;
+            if (id.endsWith("SPOTLIGHT_LOOP")) {
+                style = new Style(16, 1.6F, 0, 0, Surface.BILLBOARD);
+                scaled = true;
+            } else if (id.endsWith("SPOTLIGHT_RING")) {
+                style = new Style(16, 1.5F, 0, 0, Surface.GROUND);
+                scaled = true;
+            } else if (id.endsWith("SPOTLIGHT")) {
+                style = new Style(16, 1.6F, 0, 0, Surface.BILLBOARD);
+                scaled = true;
+            } else if (id.endsWith("MARK_FADE")) {
+                style = new Style(12, 0.55F);
+            } else if (id.endsWith("MARK")) {
+                style = new Style(16, 0.55F);
+            } else if (id.endsWith("APPLAUSE")) {
+                style = new Style(8, 0.24F, -0.015F, 0.11F, Surface.BILLBOARD);
+            } else if (id.endsWith("PETAL")) {
+                style = new Style(20, 0.14F, 0.16F, 0.16F, Surface.BILLBOARD);
+            } else if (id.endsWith("FINALE")) {
+                style = new Style(18, 4.6F, 0, 0, Surface.GROUND);
+                scaled = true;
+            } else if (id.endsWith("MOTE_LOOP")) {
+                style = new Style(16, 0.85F, -0.012F, 0.018F, Surface.BILLBOARD);
+            } else {
+                style = new Style(16, 0.85F, -0.012F, 0.018F, Surface.BILLBOARD);
+            }
             register(event, effect.get(), style, scaled);
         }
         register(event, ModParticles.MOURNING_FOOTPRINT.get(),

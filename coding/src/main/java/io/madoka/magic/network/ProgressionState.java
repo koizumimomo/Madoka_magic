@@ -37,8 +37,9 @@ public record ProgressionState(CompoundTag state) {
             value.putInt("rank", data.getTalentRank(node.id()));
             value.putInt("max", node.maxRank());
             value.putDouble("perRank", node.perRank());
-            value.putDouble("x", node.x());
-            value.putDouble("y", node.y());
+            double[] position = PassiveTree.position(data.getThemeId(), node);
+            value.putDouble("x", position[0]);
+            value.putDouble("y", position[1]);
             value.putString("nameKey", node.nameKey());
             value.putBoolean("canLearn", PassiveTree.canLearn(data, node));
             nodes.add(value);

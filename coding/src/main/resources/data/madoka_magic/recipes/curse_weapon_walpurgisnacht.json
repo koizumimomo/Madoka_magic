@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_walpurgisnacht"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "walpurgisnacht"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_walpurgisnacht"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

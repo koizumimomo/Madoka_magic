@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_amethyst_crab"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "amethyst_crab"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_amethyst_crab"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

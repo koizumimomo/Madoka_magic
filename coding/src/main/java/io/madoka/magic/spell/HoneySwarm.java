@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.Bee;
 import net.minecraft.world.phys.Vec3;
@@ -154,7 +155,13 @@ public final class HoneySwarm {
         if (target != null && offset.lengthSqr() <= 0.82D * 0.82D && now >= flight.nextSting
                 && bee.hasLineOfSight(target)) {
             float damage = (float) MadokaMath.finalDamage(owner, spell.parameter("sting_damage"));
-            if (target.hurt(level.damageSources().playerAttack(owner), damage)) {
+            if (target.hurt(MadokaDamage.magicBurst(owner), damage)) {
+                // 蜂群只负责黏住目标，不把目标推出控制区。
+                Vec3 motion = target.getDeltaMovement();
+                target.setDeltaMovement(0.0D, motion.y, 0.0D);
+                if (target instanceof Mob mob) {
+                    TakeSpells.honeyHit(level, mob, now);
+                }
                 TakeVisuals.burst(level, target.getBoundingBox().getCenter(), 5, 0.19D);
                 level.playSound(null, bee.blockPosition(), SoundEvents.BEE_STING, SoundSource.PLAYERS, 0.45F, 1.4F);
             }

@@ -7,18 +7,9 @@
     }
   ],
   "ingredients": [
-    [
-      {
-        "item": "madoka_magic:grief_seed_atonement"
-      },
-      {
-        "type": "forge:partial_nbt",
-        "item": "madoka_magic:grief_seed",
-        "nbt": {
-          "theme": "atonement"
-        }
-      }
-    ]
+    {
+      "item": "madoka_magic:grief_seed_atonement"
+    }
   ],
   "catalyst": {
     "item": "minecraft:amethyst_shard"

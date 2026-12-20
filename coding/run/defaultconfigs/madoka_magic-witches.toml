@@ -30,7 +30,7 @@
 [wither]
 	#填 0 使用默认生命值。
 	#Range: 0.0 ~ 1024.0
-	max_health = 300.0
+	max_health = 0.0
 	#填 -1 使用默认护甲，填 0 表示没有护甲。
 	#Range: -1.0 ~ 30.0
 	armor = 4.0

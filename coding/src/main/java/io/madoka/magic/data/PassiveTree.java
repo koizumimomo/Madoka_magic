@@ -29,12 +29,25 @@ public final class PassiveTree {
     }
 
     private static volatile List<Node> nodes = List.of();
+    private static volatile Map<String, Map<String, double[]>> layouts = Map.of();
     private static volatile int causalityPerPoint = 10;
 
     private PassiveTree() {}
 
     public static List<Node> nodes() {
         return nodes;
+    }
+
+    /** 某主题下的节点坐标；没有该主题布局时回退到节点自带坐标。 */
+    public static double[] position(String theme, Node node) {
+        Map<String, double[]> layout = layouts.get(theme);
+        if (layout != null) {
+            double[] point = layout.get(node.id());
+            if (point != null) {
+                return point;
+            }
+        }
+        return new double[] {node.x(), node.y()};
     }
 
     public static int causalityPerPoint() {
@@ -150,7 +163,32 @@ public final class PassiveTree {
             }
             loaded.add(node);
         }
+        Map<String, Map<String, double[]>> loadedLayouts = new java.util.LinkedHashMap<>();
+        if (root.has("layouts")) {
+            for (var themeEntry : root.getAsJsonObject("layouts").entrySet()) {
+                Map<String, double[]> points = new java.util.LinkedHashMap<>();
+                for (var pointEntry : themeEntry.getValue().getAsJsonObject().entrySet()) {
+                    String id = pointEntry.getKey();
+                    if (loaded.stream().noneMatch(node -> node.id().equals(id))) {
+                        throw new IllegalArgumentException("Unknown talent in layout " + themeEntry.getKey() + ": " + id);
+                    }
+                    var pair = pointEntry.getValue().getAsJsonArray();
+                    if (pair.size() != 2) {
+                        throw new IllegalArgumentException("Invalid layout position for " + id);
+                    }
+                    double x = pair.get(0).getAsDouble();
+                    double y = pair.get(1).getAsDouble();
+                    if (!Double.isFinite(x) || !Double.isFinite(y)
+                            || Math.abs(x) > 1024 || Math.abs(y) > 1024) {
+                        throw new IllegalArgumentException("Invalid layout position for " + id);
+                    }
+                    points.put(id, new double[] {x, y});
+                }
+                loadedLayouts.put(themeEntry.getKey(), Map.copyOf(points));
+            }
+        }
         nodes = List.copyOf(loaded);
+        layouts = Map.copyOf(loadedLayouts);
         causalityPerPoint = interval;
     }
 

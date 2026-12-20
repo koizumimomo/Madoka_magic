@@ -45,7 +45,7 @@ public final class WitchPlayerSpells {
     }
 
     private static boolean hit(ServerPlayer caster, LivingEntity target, double damage) {
-        return target.hurt(caster.damageSources().playerAttack(caster), (float) MadokaMath.finalDamage(caster, damage));
+        return target.hurt(MadokaDamage.magicBurst(caster), (float) MadokaMath.finalDamage(caster, damage));
     }
 
     private static int blackWings(ServerPlayer caster, SpellDefinition spell) {
@@ -64,7 +64,7 @@ public final class WitchPlayerSpells {
             Vec3 offset = target.position().subtract(caster.position()).multiply(1.0D, 0.0D, 1.0D);
             double distance = offset.length();
             if (distance <= range && forward.dot(offset) >= distance * cosine && caster.hasLineOfSight(target)) {
-                hit |= target.hurt(level.damageSources().playerAttack(caster), damage);
+                hit |= target.hurt(MadokaDamage.magicBurst(caster), damage);
             }
         }
         WitchVisuals.slash(caster, forward, range, halfAngle);
