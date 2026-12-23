@@ -1,6 +1,7 @@
 package io.madoka.magic.spell;
 
-import net.minecraft.core.particles.ParticleTypes;
+import io.madoka.magic.data.PlayerMadokaData;
+import io.madoka.magic.registry.ModParticles.Atonement;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,7 +41,8 @@ public final class AtonementPassives {
                 float guilt = GuiltMark.getAmount(attacker, victim.getUUID());
                 float ratio = Math.min(1.0F, guilt / Math.max(1.0F, attacker.getMaxHealth() * GuiltMark.CAP_RATIO));
                 int count = 2 + (int) (ratio * 6.0F);
-                level.sendParticles(ParticleTypes.END_ROD,
+                level.sendParticles(
+                        Atonement.BLADE.get(PlayerMadokaData.of(victim).usesDarkPalette()),
                         attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.6D, attacker.getZ(),
                         count, 0.35D, 0.5D, 0.35D, 0.01D);
             }

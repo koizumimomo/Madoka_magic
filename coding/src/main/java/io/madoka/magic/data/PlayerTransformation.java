@@ -8,6 +8,7 @@ import io.madoka.magic.network.MadokaNetwork;
 import io.madoka.magic.network.PlayerFormState;
 import io.madoka.magic.network.TransformationFx;
 import io.madoka.magic.registry.MadokaAttributes;
+import io.madoka.magic.registry.ModItems;
 import io.madoka.magic.spell.BlossomState;
 import io.madoka.magic.spell.IdolSpells;
 import io.madoka.magic.spell.PollenTracker;
@@ -137,7 +138,7 @@ public final class PlayerTransformation {
         if (weapon == null) {
             return;
         }
-        var stack = new ItemStack(io.madoka.magic.registry.ModItems.CONTRACT_WEAPONS.get(weapon).get());
+        var stack = new ItemStack(ModItems.CONTRACT_WEAPONS.get(weapon).get());
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }

@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.levelgen.Heightmap;
+import io.madoka.magic.entity.CandeloroFloor;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.data.ModelData;
@@ -60,10 +60,11 @@ public final class CandeloroCombatRenderers {
                 return;
             }
             boolean preparing = cake.phase() == DessertFamiliarEntity.WINDUP;
-            if (preparing || cake.phase() == DessertFamiliarEntity.AIR) {
-                int ground = cake.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cake.getBlockX(), cake.getBlockZ());
+            BlockPos ground = preparing || cake.phase() == DessertFamiliarEntity.AIR
+                    ? CandeloroFloor.near(cake.level(), cake.blockPosition()) : null;
+            if (ground != null) {
                 pose.pushPose();
-                pose.translate(0, ground - cake.getPosition(partialTick).y, 0);
+                pose.translate(0, ground.getY() - cake.getPosition(partialTick).y, 0);
                 new QuintetWitchVisuals(pose.last(), buffers.getBuffer(WitchArenaVisuals.LAYER))
                         .dessertWarning(MadokaConfig.CANDELORO_CAKE_RADIUS.get(), cake.tickCount + partialTick);
                 pose.popPose();

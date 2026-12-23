@@ -503,6 +503,11 @@ public class PlayerMadokaData {
         return witchPath;
     }
 
+    /** 魔女 / 半魔女化时，技能特效统一使用紫黑色一套。 */
+    public boolean usesDarkPalette() {
+        return witchPath || isHalfWitch();
+    }
+
     public void setWitchPath(boolean witchPath) {
         this.witchPath = witchPath;
         if (!witchPath) {

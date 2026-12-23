@@ -21,8 +21,13 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
         super(context, new GeoModel<>() {
             @Override
             public ResourceLocation getModelResource(BarrierPropEntity prop) {
+                String model = switch (prop.getVariant()) {
+                    case "reception_cup" -> "tea_chalice";
+                    case "reception_pour" -> "tea_pour";
+                    default -> prop.getVariant();
+                };
                 return ResourceLocation.fromNamespaceAndPath(
-                        MadokaMagic.MODID, "geo/" + prop.getVariant() + ".geo.json");
+                        MadokaMagic.MODID, "geo/" + model + ".geo.json");
             }
 
             @Override
@@ -30,7 +35,8 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
                 String texture = switch (prop.getVariant()) {
                     case "king_rib", "abyss_bell" -> "tide_sentinel";
                     case "caldera_drum", "caldera_standard" -> "caldera_maw";
-                    case "tea_pawn", "tea_chalice" -> "tea_pour";
+                    case "tea_pawn", "tea_chalice", "reception_cup", "reception_pour" -> "tea_pour";
+                    case "reception_chair", "reception_gift", "reception_letter" -> "banquet_table";
                     default -> prop.getVariant();
                 };
                 return ResourceLocation.fromNamespaceAndPath(
@@ -50,7 +56,8 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
         int floor = switch (prop.getVariant()) {
             case "buried_eclipse" -> 15;
             case "caldera_drum", "caldera_standard", "caldera_maw" -> 12;
-            case "tea_pour", "tea_chalice", "tea_pawn" -> 13;
+            case "tea_pour", "tea_chalice", "tea_pawn", "reception_cup", "reception_pour",
+                    "reception_chair", "reception_gift", "reception_letter" -> 13;
             case "tide_sentinel", "king_rib", "abyss_bell", "signpost" -> 9;
             default -> 3;
         };
@@ -61,6 +68,24 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
     @Override
     protected void applyRotations(BarrierPropEntity prop, PoseStack poseStack, float age, float yaw, float partialTick) {
         switch (prop.getVariant()) {
+            case "reception_cup", "reception_pour" -> {
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - prop.getYRot()));
+                // 仅缩小招待厅中的茶具，不影响甘美结界的巨型茶壶。
+                poseStack.scale(.48F, .48F, .48F);
+            }
+            case "reception_chair", "reception_letter", "reception_gift" -> {
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - prop.getYRot()));
+                float phase = (prop.tickCount + partialTick) * .04F + prop.getId();
+                if (prop.getVariant().equals("reception_letter") || prop.getPitch() != 0) {
+                    poseStack.translate(0, .24 * Math.sin(phase), 0);
+                    poseStack.mulPose(Axis.ZP.rotationDegrees(10 * (float)Math.cos(phase)));
+                }
+                if (prop.getPitch() != 0) {
+                    poseStack.translate(0, 1.6, 0);
+                    poseStack.mulPose(Axis.XP.rotationDegrees(prop.getPitch()));
+                    poseStack.translate(0, -1.6, 0);
+                }
+            }
             case "king_rib", "buried_eclipse", "tide_sentinel", "abyss_bell",
                     "caldera_drum", "caldera_standard", "caldera_maw",
                     "tea_pour", "tea_chalice", "tea_pawn" ->
@@ -73,7 +98,7 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
     @Override
     public void render(BarrierPropEntity prop, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int light) {
-        if (prop.getPitch() == 0.0F) {
+        if (prop.getPitch() == 0.0F || prop.getVariant().equals("reception_chair")) {
             super.render(prop, yaw, partialTick, poseStack, buffers, light);
             return;
         }

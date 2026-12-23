@@ -144,6 +144,22 @@ function crown(p, phase) {
     p.line(1, 3, 0, 8, inset, .8 - .36 * pulse);
 }
 
+function noteMote(p, phase) {
+    const [ink, , inset, mid, rim, shine] = violet;
+    const bob = Math.sin(phase * TAU) * 1.2;
+    const y = bob - 1;
+    p.ellipse(-5, 6 + y, 6.2, 4.8, ink);
+    p.poly([[-.5, -10 + y], [3.6, -10 + y], [3.6, 6 + y], [-.5, 6 + y]], ink);
+    p.poly([[-.5, -11 + y], [11, -7.5 + y], [10, .8 + y], [5, -1.6 + y], [7, -3.8 + y], [3.1, -4.8 + y], [3.1, -8.9 + y]], ink);
+    p.ellipse(-5, 6 + y, 4.4, 3.2, mid);
+    p.poly([[.8, -9 + y], [2.8, -9 + y], [2.8, 5 + y], [.8, 5 + y]], mid);
+    p.poly([[1.4, -9.8 + y], [9.6, -6.9 + y], [9.0, -1.2 + y], [5.4, -2.8 + y], [7.1, -4.6 + y], [3.6, -5.4 + y], [3.6, -8.6 + y]], rim);
+    p.ellipse(-5.6, 5.4 + y, 2.0, 1.3, rim);
+    p.poly([[2.0, -8.8 + y], [3.0, -8.5 + y], [3.0, 4 + y], [2.0, 4 + y]], shine, .85);
+    star(p, 9.5, -9.5, 2.6, 3.4, shine, .55 + .4 * (.5 + .5 * Math.cos(phase * TAU + 1.4)));
+    p.dot(-10.5, -7, rim, .55 + .35 * Math.sin(phase * TAU + .7));
+}
+
 function cocoon(p) {
     const [ink, amber, gold, light] = ["#211721", "#824a2d", "#d99b46", "#ffe9a2"].map(hex);
     p.poly([[0, -15], [8, -12], [12, -6], [11, 6], [6, 12], [0, 15], [-7, 12], [-11, 6], [-12, -6], [-7, -12]], ink);
@@ -207,7 +223,7 @@ const portals = atlas("witch_portals.png", 96, 128, 4, [
     { count: 16, draw: (p, phase) => portal(p, phase, true) },
 ]);
 const motes = atlas("half_witch.png", 32, 32, 8,
-    [inkMote, butterfly, hexMote, thorn, crown].map((draw) => ({ count: 8, draw })));
+    [inkMote, butterfly, hexMote, thorn, crown, noteMote].map((draw) => ({ count: 8, draw })));
 const skills = atlas("witch_skills.png", 32, 32, 4,
     [cocoon, rainNode, tear, link].map((draw) => ({ count: 1, draw })));
 
@@ -217,14 +233,14 @@ if (process.argv[3]) {
     const preview = canvas(624, 552, [41, 37, 49, 255]);
     preview.text("WITCH BARRIER / ENTRANCE", 16, 12, 1, [222, 187, 254]);
     preview.text("WITCH BARRIER / EXIT", 16, 158, 1, [165, 238, 224]);
-    preview.text("HALF-WITCH / INK, BUTTERFLY, HONEYCOMB, THORN, CROWN", 16, 310, 1, [222, 187, 254]);
+    preview.text("HALF-WITCH / INK, BUTTERFLY, HONEYCOMB, THORN, CROWN, NOTE", 16, 310, 1, [222, 187, 254]);
     for (let i = 0; i < 6; i++) {
         const frame = Math.floor(i * 16 / 6);
         preview.paste(portals[frame], 96, 128, 14 + i * 100, 24);
         preview.paste(portals[16 + frame], 96, 128, 14 + i * 100, 170);
     }
-    for (let i = 0; i < 5; i++) {
-        preview.paste(upscale(motes[i * 8 + 1], 32, 32, 3), 96, 96, 20 + i * 121, 324);
+    for (let i = 0; i < 6; i++) {
+        preview.paste(upscale(motes[i * 8 + 1], 32, 32, 3), 96, 96, 20 + i * 101, 324);
     }
     preview.text("WITCH SKILLS / COCOON, THORN NODE, TEAR, LINK", 16, 434, 1, [222, 187, 254]);
     for (let i = 0; i < skills.length; i++) {

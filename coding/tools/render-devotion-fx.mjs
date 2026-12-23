@@ -1,5 +1,7 @@
 // Render the Forge particle frames with a local checkout of patch-gg/pixelfx.
-// Usage: node tools/render-devotion-fx.mjs <pixelfx checkout> [preview PNG]
+// Usage: node tools/render-devotion-fx.mjs <pixelfx checkout> [--dark] [preview PNG]
+// Without --dark it writes the magical-girl (gold) set; with --dark it writes the
+// witch/half-witch (purple-black) copies into devotion_dark/ and *_dark.json.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,14 +13,18 @@ const { createFrame, composite, painterFor, hex, ease, clamp, Rng, TAU } = await
 const { loadEffect, renderFrames, canvas, upscale } = await fromUpstream("tools/lib/fxlib.mjs");
 const { encodePNG } = await fromUpstream("tools/lib/png.mjs");
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "src", "main", "resources", "assets", "madoka_magic");
-const textureRoot = join(root, "textures", "particle", "devotion");
+const darkSet = process.argv.includes("--dark");
+const setFolder = darkSet ? "devotion_dark" : "devotion";
+const textureRoot = join(root, "textures", "particle", setFolder);
 const descriptions = join(root, "particles");
 const effects = new Map();
 
-const palette = ["#111014", "#2c1e20", "#62401f", "#b87521", "#f2c14e", "#ffe28b", "#fff3c0"];
+const palette = darkSet
+    ? ["#0b0612", "#1d0f2a", "#3a1550", "#65268c", "#9c4fc9", "#cf9bf0", "#f4e8ff"]
+    : ["#111014", "#2c1e20", "#62401f", "#b87521", "#f2c14e", "#ffe28b", "#fff3c0"];
 const [ink, shadow, ochre, amber, gold, pale, cream] = palette.map(hex);
-const red = hex("#cf735d");
-const violet = hex("#b58cf1");
+const red = hex(darkSet ? "#d16bff" : "#cf735d");
+const violet = hex(darkSet ? "#8d7bff" : "#b58cf1");
 
 function paint(id, side, count, draw) {
     const frames = Array.from({ length: count }, (_, i) => {
@@ -51,37 +57,41 @@ async function recolor(id, upstreamId, side, count, center, options, first = 0) 
     effects.set(id, { side, frames });
 }
 
-// One joined crescent, painted from the leading edge to the fading tail.
+// Fusiform / needle slash for 3D: a long streak with pointed tips and a slight central bulge.
 paint("butterfly_slash", 128, 13, (p, t) => {
     if (t >= 1) return;
-    const sweep = clamp(t * 3.15 + 0.20, 0, 1);
-    const fade = clamp((1 - t) * 2.45, 0, 1);
-    const tail = -1.15 + Math.max(0, t - 0.56) * 2.65;
-    const lead = -1.15 + 2.30 * sweep;
-    const point = (i, inset, size) => {
-        const u = i / 26;
-        const angle = tail + (lead - tail) * u;
-        const depth = inset * Math.pow(Math.sin(Math.PI * u), 0.75) * size;
-        const x = Math.sin(angle) * (63 - depth);
-        return [x, 36 - Math.cos(angle) * (57 - depth) - x * 0.17];
+    const grow = ease.outExpo(clamp(t * 3.2 + 0.12));
+    const fade = clamp((1 - t) * 2.3, 0, 1);
+    if (grow <= 0 || fade <= 0) return;
+    const halfLen = 58 * grow;
+    const bulge = 0.72 + 0.28 * ease.outCubic(clamp(t * 2.6));
+    const halfWidth = 5.8 * bulge;
+    const lens = (scale) => {
+        const top = [], bottom = [];
+        for (let i = 0; i <= 24; i++) {
+            const u = (i / 24) * 2 - 1;
+            const taper = Math.pow(1 - u * u, 1.15);
+            const x = u * halfLen;
+            const y = halfWidth * scale * taper;
+            top.push([x, -y]);
+            bottom.push([x, y]);
+        }
+        return [...top, ...bottom.reverse()];
     };
-    const strip = (outer, inner) => {
-        const a = Array.from({ length: 27 }, (_, i) => point(i, outer, fade));
-        const b = Array.from({ length: 27 }, (_, i) => point(26 - i, inner, fade));
-        return [...a, ...b];
-    };
-    p.poly(strip(-2.3, 16), ink, fade);
-    p.poly(strip(0, 12), ochre, fade);
-    p.poly(strip(0, 8.2), gold, fade);
-    p.poly(strip(0, 3.2), pale, fade);
-    p.polyline(Array.from({ length: 14 }, (_, i) => point(i + 9, 0.7, fade)), cream, fade);
-    if (t < 0.65) {
-        const [x, y] = point(25, 0, fade);
-        p.beam(x - 4, y + 1, x + 5, y - 3, 1, cream, fade);
-    }
+    p.poly(lens(1.75), ink, fade * 0.94);
+    p.poly(lens(1.30), ochre, fade * 0.95);
+    p.poly(lens(1.0), gold, fade * 0.95);
+    p.poly(lens(0.58), pale, fade);
+    p.poly(lens(0.22), cream, fade);
+    const sweep = clamp(t * 1.5 + 0.1);
+    const glintX = (sweep * 2 - 1) * halfLen * 0.42;
+    p.dot(glintX, 0, cream, fade);
 });
 await recolor("butterfly_mote", "critters/butterfly", 128, 16, [64, 44], {
-    palette, spots: ["#2c1e20", "#b87521", "#f2c14e", "#fff3c0"],
+    palette,
+    spots: darkSet
+        ? ["#1d0f2a", "#65268c", "#9c4fc9", "#f4e8ff"]
+        : ["#2c1e20", "#b87521", "#f2c14e", "#fff3c0"],
 });
 
 function transform(points, side, width, height, yOffset) {
@@ -222,13 +232,15 @@ for (const [id, { side, frames }] of effects) {
     const textures = frames.map((rgba, i) => {
         const name = String(i).padStart(2, "0");
         writeFileSync(join(dir, `${name}.png`), encodePNG(side, side, rgba));
-        return `madoka_magic:devotion/${id}/${name}`;
+        return `madoka_magic:${setFolder}/${id}/${name}`;
     });
-    writeFileSync(join(descriptions, `${id}.json`), JSON.stringify({ textures }, null, 2) + "\n");
+    writeFileSync(join(descriptions, `${id}${darkSet ? "_dark" : ""}.json`),
+        JSON.stringify({ textures }, null, 2) + "\n");
 }
 
-if (process.argv[3]) {
-    const preview = resolve(process.argv[3]);
+const previewArg = process.argv.slice(3).find((arg) => arg !== "--dark");
+if (previewArg) {
+    const preview = resolve(previewArg);
     mkdirSync(dirname(preview), { recursive: true });
     const tile = 128, columns = 5, rowHeight = tile + 16;
     const img = canvas(columns * tile, effects.size * rowHeight, [44, 41, 48, 255]);
@@ -245,4 +257,4 @@ if (process.argv[3]) {
     }
     writeFileSync(preview, img.png());
 }
-console.log(`Wrote ${effects.size} effects and ${[...effects.values()].reduce((n, fx) => n + fx.frames.length, 0)} frames.`);
+console.log(`Wrote ${effects.size} ${darkSet ? "dark " : ""}effects and ${[...effects.values()].reduce((n, fx) => n + fx.frames.length, 0)} frames.`);

@@ -1,11 +1,12 @@
 package io.madoka.magic.spell;
 
 import io.madoka.magic.MadokaMagic;
+import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.entity.GluttonyWitchEntity;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import io.madoka.magic.faction.WitchFamiliars;
+import io.madoka.magic.registry.ModParticles.Atonement;
 import io.madoka.magic.util.MadokaMath;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,6 +94,7 @@ public final class ThornTracker {
      */
     public static int apply(ServerPlayer caster, long gameTime) {
         ServerLevel level = caster.serverLevel();
+        boolean dark = PlayerMadokaData.of(caster).usesDarkPalette();
         AABB box = caster.getBoundingBox().inflate(SpellCasting.range(APPLY_RADIUS));
         int count = 0;
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box,
@@ -114,7 +116,7 @@ public final class ThornTracker {
             }
             // 高等级缓慢：定身的主要手段还是每 tick 清零速度，缓慢只是加成
             mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DURATION_TICKS, 4, false, true));
-            level.sendParticles(ParticleTypes.SOUL,
+            level.sendParticles(Atonement.THORN.get(dark),
                     mob.getX(), mob.getY() + 0.4D, mob.getZ(),
                     12, 0.4D, 0.5D, 0.4D, 0.01D);
             count++;
@@ -173,7 +175,7 @@ public final class ThornTracker {
             // 荆棘的伤害也记入罪责：C 可以主动攒资源
             GuiltMark.record(target, caster.getUUID(), damage, gameTime);
 
-            level.sendParticles(ParticleTypes.SOUL,
+            level.sendParticles(Atonement.THORN.get(PlayerMadokaData.of(caster).usesDarkPalette()),
                     target.getX(), target.getY() + 0.6D, target.getZ(),
                     5, 0.3D, 0.3D, 0.3D, 0.01D);
         }

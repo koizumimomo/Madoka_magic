@@ -10,7 +10,7 @@ final class HalfWitchVisuals {
             MadokaMagic.MODID, "textures/particle/half_witch.png"));
     static final int BURST_TICKS = 23;
     private static final int FRAMES = 8;
-    private static final int ROWS = 5;
+    private static final int ROWS = 6;
     private static final int ORBIT_MOTES = 10;
     private static final int CROWN_STARS = 12;
 
@@ -65,6 +65,7 @@ final class HalfWitchVisuals {
             case "sacrifice" -> 1;
             case "take" -> 2;
             case "atonement" -> 3;
+            case "idol" -> 5;
             default -> 0;
         };
     }

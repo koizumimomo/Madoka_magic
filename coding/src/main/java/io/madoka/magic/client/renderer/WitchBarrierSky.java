@@ -35,6 +35,8 @@ public final class WitchBarrierSky {
     private static final ResourceKey<Level> MERMAID_DIMENSION = MadokaDimensions.witchLevel(WitchTypes.MERMAID);
     private static final ResourceKey<Level> ABYSS_DIMENSION = MadokaDimensions.witchLevel("the_leviathan");
     private static final ResourceKey<Level> STORM_DIMENSION = MadokaDimensions.witchLevel("scylla");
+    private static final ResourceKey<Level> CATHEDRAL = MadokaDimensions.witchLevel(WitchTypes.SALVATION);
+    private static final ResourceKey<Level> RECEPTION = MadokaDimensions.witchLevel("candeloro");
     private static final ResourceKey<Level> CALDERA = MadokaDimensions.witchLevel("brunhilde");
     private static final ResourceLocation METEOR = ResourceLocation.fromNamespaceAndPath(
             MadokaMagic.MODID, "textures/environment/brunhilde_meteor.png");
@@ -48,9 +50,9 @@ public final class WitchBarrierSky {
             sky("take", 0x58362a, 0x4d2b1c, 0x2b1712),
             sky("atonement", 0x3a4c60, 0x293d56, 0x1e2f48),
             sky(WitchTypes.WITHER, 0x3b3137, 0x2d252d, 0x211b22),
-            sky(WitchTypes.SALVATION, 0x6f474e, 0x66404c, 0x4b2837),
+            sky(WitchTypes.SALVATION, 0xab344a, 0x4b182c, 0x130e20),
             sky(WitchTypes.NUTCRACKER, 0x513643, 0x372133, 0x2b1929),
-            sky("candeloro", 0x66422f, 0x6c3724, 0x4e2b21),
+            sky("candeloro", 0xffc37e, 0x995039, 0x30162b),
             sky(WitchTypes.MERMAID, 0x375f61, 0x112931, 0x071016),
             sky(WitchTypes.OPHELIA, 0x421f23, 0x3c1d20, 0x271417),
             sky("idol", 0x5a1c34, 0x3a1a30, 0x1a0d29),
@@ -107,7 +109,17 @@ public final class WitchBarrierSky {
             var mc = Minecraft.getInstance();
             var key = mc.level.dimension();
             // 未附带远景画时保留渐变天空，不画紫黑缺图。
-            if (CALDERA.equals(key)) {
+            if (CATHEDRAL.equals(key)) {
+                if (mc.getResourceManager().getResource(sky.panorama()).isPresent()) {
+                    drawPanorama(view, sky.panorama());
+                }
+                drawVeils(view, mc.level.getGameTime(), event.getPartialTick());
+            } else if (RECEPTION.equals(key)) {
+                if (mc.getResourceManager().getResource(sky.panorama()).isPresent()) {
+                    drawPanorama(view, sky.panorama());
+                }
+                drawInvitations(view, mc.level.getGameTime(), event.getPartialTick());
+            } else if (CALDERA.equals(key)) {
                 drawLastImpact(view, mc.level.getGameTime(), event.getPartialTick());
             } else if (!(IDOL_DIMENSION.equals(key) || TEA_DIMENSION.equals(key) || STORM_DIMENSION.equals(key) || TOMB_DIMENSION.equals(key) || ABYSS_DIMENSION.equals(key))
                     || mc.getResourceManager().getResource(sky.panorama()).isPresent()) {
@@ -255,6 +267,58 @@ public final class WitchBarrierSky {
         float v = 0.25F + 0.32F * radial * Mth.cos(angle);
         int alpha = Math.round(255 * smooth(Mth.clamp((elevation - CAP_START) / 18.0F, 0, 1)));
         texturedVertex(buffer, view, angle, elevation, u, v, alpha);
+    }
+
+    /** 没有收件人的信越飘越高。全部绘在天球上，不生成实体或遮挡战斗预警。 */
+    private static void drawInvitations(Matrix4f view, long ticks, float partial) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float cycle = ((ticks % 1800L) + partial) / 1800F;
+        for (int i = 0; i < 52; i++) {
+            float f = (cycle + i * .618034F) % 1;
+            float sway = TURN * f + i;
+            float yaw = TURN * i / 52 + .12F * Mth.sin(sway);
+            float elevation = 6 + 72 * f;
+            int alpha = (int)(195 * Mth.sin(f * TURN / 2));
+            float size = .42F + (i % 4) * .23F;
+            Matrix4f card = new Matrix4f(view).rotateY(-yaw).rotateX(-elevation * Mth.DEG_TO_RAD)
+                    .translate(0, 0, RADIUS).rotateZ(.48F * Mth.cos(sway * 2)).scale(size);
+            b.vertex(card,-1,-.6F,0).color(221,141,84,alpha).endVertex();
+            b.vertex(card, 1,-.6F,0).color(247,180,116,alpha).endVertex();
+            b.vertex(card, 1, .6F,0).color(255,224,168,alpha).endVertex();
+            b.vertex(card,-1, .6F,0).color(255,224,168,alpha).endVertex();
+            b.vertex(card,-1,.6F,0).color(255,249,220,alpha).endVertex();
+            b.vertex(card, 1,.6F,0).color(255,249,220,alpha).endVertex();
+            b.vertex(card,.05F,-.12F,0).color(255,238,187,alpha).endVertex();
+            b.vertex(card,-.05F,-.12F,0).color(255,238,187,alpha).endVertex();
+            b.vertex(card,-.18F,-.08F,0).color(148,38,36,alpha).endVertex();
+            b.vertex(card,0,.1F,0).color(205,61,43,alpha).endVertex();
+            b.vertex(card,.18F,-.08F,0).color(148,38,36,alpha).endVertex();
+            b.vertex(card,0,-.26F,0).color(108,24,35,alpha).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+    }
+
+    /** 暗色云带在尖拱背后逆向流动，天顶留空。 */
+    private static void drawVeils(Matrix4f view, long ticks, float partial) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float time = ((ticks % 14400) + partial) * TURN / 14400;
+        for (int layer = 0; layer < 6; layer++) {
+            float drift = time * (layer % 2 == 0 ? 2 : -1) + layer;
+            for (int i = 0; i < 128; i++) {
+                for (int j = 0; j < 4; j++) {
+                    float a = (i + (j == 1 || j == 2 ? 1 : 0)) * TURN / 128;
+                    float u = a + drift;
+                    float edge = 28 - 7 * layer + 4 * Mth.sin(u * 4) + 2 * Mth.cos(u * 9) + Mth.sin(u * 21);
+                    skyVertex(b, view, a, j < 2 ? edge - 19 : edge)
+                            .color(25 + layer * 4, 8, 23, j < 2 ? 0 : 155).endVertex();
+                }
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
     }
 
     /** 风暴只在天幕上移动，闪光局限在远处云层，不改变世界天气，也不产生雷击实体。 */

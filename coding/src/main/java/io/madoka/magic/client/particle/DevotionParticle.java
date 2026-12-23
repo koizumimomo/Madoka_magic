@@ -3,6 +3,7 @@ package io.madoka.magic.client.particle;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.madoka.magic.entity.MourningWitchCombat;
 import io.madoka.magic.registry.ModParticles;
+import io.madoka.magic.registry.ModParticles.Atonement;
 import io.madoka.magic.registry.ModParticles.Devotion;
 import io.madoka.magic.registry.ModParticles.Idol;
 import io.madoka.magic.registry.ModParticles.Take;
@@ -20,9 +21,17 @@ import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 public final class DevotionParticle extends TextureSheetParticle {
     private enum Surface { BILLBOARD, GROUND }
 
-    private record Style(int ticks, float size, float gravity, float spin, Surface surface) {
+    private record Style(int ticks, float size, float gravity, float spin, Surface surface, boolean randomRoll) {
         Style(int ticks, float size) {
-            this(ticks, size, 0, 0, Surface.BILLBOARD);
+            this(ticks, size, 0, 0, Surface.BILLBOARD, false);
+        }
+
+        Style(int ticks, float size, float gravity, float spin, Surface surface) {
+            this(ticks, size, gravity, spin, surface, false);
+        }
+
+        Style withRandomRoll() {
+            return new Style(ticks, size, gravity, spin, surface, true);
         }
     }
 
@@ -36,6 +45,10 @@ public final class DevotionParticle extends TextureSheetParticle {
         this.frames = frames;
         this.style = style;
         spin = style.spin() * (random.nextBoolean() ? 1.0F : -1.0F);
+        if (style.randomRoll()) {
+            roll = random.nextFloat() * (float) Math.PI;
+            oRoll = roll;
+        }
         xd = dx;
         yd = dy;
         zd = dz;
@@ -51,14 +64,14 @@ public final class DevotionParticle extends TextureSheetParticle {
     public static void register(RegisterParticleProvidersEvent event) {
         for (Devotion effect : Devotion.values()) {
             Style style = switch (effect) {
-                case SLASH -> new Style(13, 2.55F);
+                case SLASH -> new Style(13, 2.55F).withRandomRoll();
                 case BUTTERFLY -> new Style(16, 0.55F, -0.012F, 0.018F, Surface.BILLBOARD);
                 case MARK -> new Style(12, 0.35F);
-                case TULIP -> new Style(16, 0.62F);
+                case TULIP -> new Style(16, 0.62F, 0, 0, Surface.GROUND);
                 case POLLEN -> new Style(9, 0.37F);
-                case BLOOM -> new Style(18, 0.92F);
-                case CLOSE -> new Style(13, 0.78F);
-                case FALL -> new Style(19, 0.92F);
+                case BLOOM -> new Style(18, 0.92F, 0, 0, Surface.GROUND);
+                case CLOSE -> new Style(13, 0.78F, 0, 0, Surface.GROUND);
+                case FALL -> new Style(19, 0.92F, 0, 0, Surface.GROUND);
                 case PETAL -> new Style(20, 0.12F, 0.18F, 0.16F, Surface.BILLBOARD);
                 case WITHER_LIFE, WITHER_TAINT -> new Style(16, 4.65F, 0, 0, Surface.GROUND);
             };
@@ -67,17 +80,29 @@ public final class DevotionParticle extends TextureSheetParticle {
                 default -> false;
             };
             register(event, effect.get(), style, scaled);
+            register(event, effect.get(true), style, scaled);
         }
         register(event, Take.HONEY.get(), new Style(12, 0.20F, -0.015F, 0.11F, Surface.BILLBOARD), false);
+        register(event, Take.HONEY.get(true), new Style(12, 0.20F, -0.015F, 0.11F, Surface.BILLBOARD), false);
         register(event, Take.SEED.get(), new Style(6, 0.22F), false);
+        register(event, Take.SEED.get(true), new Style(6, 0.22F), false);
         register(event, Take.ILLUSION.get(), new Style(12, 0.28F, -0.012F, 0.07F, Surface.BILLBOARD), false);
+        register(event, Take.ILLUSION.get(true), new Style(12, 0.28F, -0.012F, 0.07F, Surface.BILLBOARD), false);
+        for (Atonement effect : Atonement.values()) {
+            Style style = switch (effect) {
+                case THORN -> new Style(18, 0.42F, -0.018F, 0.06F, Surface.BILLBOARD);
+                case BLADE -> new Style(14, 0.34F, 0.0F, 0.14F, Surface.BILLBOARD);
+            };
+            register(event, effect.get(), style, false);
+            register(event, effect.get(true), style, false);
+        }
         // 法阵上升光点：单像素短线条，微小 spin 只是让 tick 里的淡出生效
         for (ModParticles.CircleStreak effect : ModParticles.CircleStreak.values()) {
             register(event, effect.get(), new Style(16, 0.40F, 0, 0.0001F, Surface.BILLBOARD), false);
         }
         for (Witch effect : Witch.values()) {
             Style style = switch (effect) {
-                case SLASH -> new Style(13, 2.55F);
+                case SLASH -> new Style(13, 2.55F).withRandomRoll();
                 case MOTE -> new Style(16, 0.55F, -0.012F, 0.018F, Surface.BILLBOARD);
                 case MARK -> new Style(12, 0.35F);
                 case VENOM -> new Style(12, 0.20F, -0.015F, 0.11F, Surface.BILLBOARD);

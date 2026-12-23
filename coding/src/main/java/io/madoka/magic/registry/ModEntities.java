@@ -16,6 +16,7 @@ import io.madoka.magic.entity.AtonementMinions;
 import io.madoka.magic.entity.FrameShardEntity;
 import io.madoka.magic.entity.NightGearEntity;
 import io.madoka.magic.entity.MermaidNoteEntity;
+import io.madoka.magic.entity.IdolNoteEntity;
 import io.madoka.magic.entity.MourningSkullOrbitEntity;
 import io.madoka.magic.entity.CandeloroCutleryEntity;
 import io.madoka.magic.entity.DessertFamiliarEntity;
@@ -117,6 +118,12 @@ public final class ModEntities {
                     .of(MermaidNoteEntity::new, MobCategory.MISC)
                     .sized(0.38F, 0.38F).clientTrackingRange(8).updateInterval(2).noSave().noSummon()
                     .build("madoka_magic:mermaid_note"));
+
+    public static final RegistryObject<EntityType<IdolNoteEntity>> IDOL_NOTE =
+            ENTITIES.register("idol_note", () -> EntityType.Builder
+                    .of(IdolNoteEntity::new, MobCategory.MISC)
+                    .sized(0.36F, 0.36F).clientTrackingRange(8).updateInterval(2).noSave().noSummon()
+                    .build("madoka_magic:idol_note"));
 
     public static final RegistryObject<EntityType<MourningSkullOrbitEntity>> MOURNING_SKULL_ORBIT =
             ENTITIES.register("mourning_skull_orbit", () -> EntityType.Builder

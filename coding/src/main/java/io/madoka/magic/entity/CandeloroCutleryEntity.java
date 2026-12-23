@@ -1,6 +1,7 @@
 package io.madoka.magic.entity;
 
 import io.madoka.magic.config.MadokaConfig;
+import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.registry.ModEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -30,7 +32,7 @@ public final class CandeloroCutleryEntity extends Projectile {
         super(type, level);
     }
 
-    static void fire(ServerLevel level, MadokaWitchEntity witch, WitchCast cast, int lane, boolean knife) {
+    static void fire(ServerLevel level, LivingEntity witch, WitchCast cast, int lane, boolean knife) {
         var shot = ModEntities.CANDELORO_CUTLERY.get().create(level);
         if (shot == null) {
             return;
@@ -58,7 +60,7 @@ public final class CandeloroCutleryEntity extends Projectile {
         super.tick();
         Vec3 motion = getDeltaMovement();
         if (level() instanceof ServerLevel level) {
-            if (remainingDistance <= 0 || !(getOwner() instanceof MadokaWitchEntity witch) || !witch.isAlive()) {
+            if (remainingDistance <= 0 || !(getOwner() instanceof LivingEntity witch) || !witch.isAlive()) {
                 discard();
                 return;
             }
@@ -82,15 +84,14 @@ public final class CandeloroCutleryEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return target instanceof ServerPlayer player && !player.getAbilities().invulnerable && player.isAlive()
-                && getOwner() instanceof MadokaWitchEntity witch && witch.combat().allowsVisitor(player)
-                && super.canHitEntity(target);
+        return target instanceof ServerPlayer player && getOwner() instanceof LivingEntity owner
+                && WitchFamiliars.allowsAttack(owner, player) && super.canHitEntity(target);
     }
 
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
-        if (getOwner() instanceof MadokaWitchEntity witch) {
+        if (getOwner() instanceof LivingEntity witch) {
             float damage = (isKnife() ? MadokaConfig.CANDELORO_KNIFE_DAMAGE : MadokaConfig.CANDELORO_FORK_DAMAGE)
                     .get().floatValue();
             hit.getEntity().hurt(damageSources().mobProjectile(this, witch), damage);

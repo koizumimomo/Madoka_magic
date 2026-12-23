@@ -328,22 +328,27 @@ public final class IdolSpells {
                 addCheer(caster, (int) Math.round(state.audience * perViewer));
             }
         }
-        boolean witch = PlayerMadokaData.of(caster).isWitchPath();
+        PlayerMadokaData waveData = PlayerMadokaData.of(caster);
+        boolean witch = waveData.isWitchPath();
+        boolean half = !witch && waveData.isHalfWitch();
+        Idol finaleFx = witch ? Idol.WITCH_FINALE : half ? Idol.HALF_FINALE : Idol.FINALE;
+        Idol petalFx = witch ? Idol.WITCH_PETAL : half ? Idol.HALF_PETAL : Idol.PETAL;
+        Idol applauseFx = witch ? Idol.WITCH_APPLAUSE : half ? Idol.HALF_APPLAUSE : Idol.APPLAUSE;
         MadokaNetwork.IdolWaveFx.send(caster, caster.getX(), caster.getY(), caster.getZ(),
-                (float) scaledRadius, index, finalWave, witch, finalWave ? 26 : 18);
+                (float) scaledRadius, index, finalWave, witch || half, finalWave ? 26 : 18);
         if (finalWave) {
-            spawnScaled(level, witch ? Idol.WITCH_FINALE : Idol.FINALE,
+            spawnScaled(level, finaleFx,
                     caster.position().add(0.0D, 0.06D, 0.0D), scaledRadius / 4.6D);
-            scatter(level, witch ? Idol.WITCH_PETAL : Idol.PETAL,
+            scatter(level, petalFx,
                     caster.position().add(0.0D, 1.1D, 0.0D), 20, 0.42D, 0.10D);
-            scatter(level, witch ? Idol.WITCH_APPLAUSE : Idol.APPLAUSE,
+            scatter(level, applauseFx,
                     caster.position().add(0.0D, 1.2D, 0.0D), 12, 0.30D, 0.08D);
             play(level, caster, SoundEvents.NOTE_BLOCK_BELL.value(), 0.9F, 0.6F);
             play(level, caster, SoundEvents.BEACON_ACTIVATE, 0.8F, 1.15F);
         } else {
             double noteRadius = scaledRadius * 0.8D;
             ringNotes(level, caster.position(), noteRadius, mediumWave ? 18 : 12);
-            scatter(level, witch ? Idol.WITCH_APPLAUSE : Idol.APPLAUSE,
+            scatter(level, applauseFx,
                     caster.position().add(0.0D, 1.0D, 0.0D), mediumWave ? 6 : 4, 0.22D, 0.06D);
             if (mediumWave) {
                 play(level, caster, SoundEvents.NOTE_BLOCK_GUITAR.value(), 0.75F, 0.9F + 0.12F * (index - smallWaves));
@@ -385,16 +390,54 @@ public final class IdolSpells {
         }
         consumeCheer(caster, state);
         boolean witch = data.isWitchPath();
-        spawnScaled(level, witch ? Idol.WITCH_FINALE : Idol.FINALE,
+        boolean half = !witch && data.isHalfWitch();
+        spawnScaled(level, witch ? Idol.WITCH_FINALE : half ? Idol.HALF_FINALE : Idol.FINALE,
                 caster.position().add(0.0D, 0.06D, 0.0D), radius / 4.6D);
-        scatter(level, witch ? Idol.WITCH_PETAL : Idol.PETAL,
+        scatter(level, witch ? Idol.WITCH_PETAL : half ? Idol.HALF_PETAL : Idol.PETAL,
                 caster.position().add(0.0D, 1.1D, 0.0D), 22, 0.48D, 0.10D);
-        scatter(level, witch ? Idol.WITCH_APPLAUSE : Idol.APPLAUSE,
+        scatter(level, witch ? Idol.WITCH_APPLAUSE : half ? Idol.HALF_APPLAUSE : Idol.APPLAUSE,
                 caster.position().add(0.0D, 1.2D, 0.0D), 12, 0.34D, 0.08D);
         MadokaNetwork.IdolFx.sendFinale(caster);
         play(level, caster, SoundEvents.BEACON_ACTIVATE, 0.9F, 1.1F);
         play(level, caster, SoundEvents.BELL_BLOCK, 0.75F, 1.5F);
         return SpellCasting.RESULT_SUCCESS;
+    }
+
+    /** 偶像麦克风音符弹可命中的目标。 */
+    public static boolean isNoteTarget(ServerPlayer caster, LivingEntity target) {
+        return (Faction.isFamiliar(target) || isPracticeTarget(target)) && SpellCasting.canAffect(caster, target);
+    }
+
+    /** 偶像麦克风音符：直接命中 60% 攻击力，落点音波 35% 攻击力，命中至少一名敌人回复 1 点喝彩。 */
+    public static boolean noteImpact(ServerLevel level, ServerPlayer caster, Vec3 point, LivingEntity direct) {
+        double attack = caster.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float directDamage = (float) MadokaMath.finalDamage(caster, attack * 0.6D);
+        float burstDamage = (float) MadokaMath.finalDamage(caster, attack * 0.35D);
+        var source = MadokaDamage.magicBurst(caster);
+        boolean hit = false;
+        if (direct != null && direct.isAlive() && isNoteTarget(caster, direct)
+                && direct.hurt(source, directDamage)) {
+            hit = true;
+        }
+        double radius = 3.0D;
+        AABB box = new AABB(point.x - radius, point.y - 2.0D, point.z - radius,
+                point.x + radius, point.y + 2.0D, point.z + radius);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> isNoteTarget(caster, e))) {
+            if (target == direct) {
+                continue;
+            }
+            Vec3 offset = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(point);
+            if (offset.x * offset.x + offset.z * offset.z <= radius * radius
+                    && Math.abs(offset.y) <= 2.0D + target.getBbHeight() * 0.5D
+                    && target.hurt(source, burstDamage)) {
+                hit = true;
+            }
+        }
+        if (hit) {
+            addCheer(caster, 1);
+        }
+        return hit;
     }
 
     private static List<LivingEntity> waveTargets(ServerPlayer caster, double radius, double vertical) {

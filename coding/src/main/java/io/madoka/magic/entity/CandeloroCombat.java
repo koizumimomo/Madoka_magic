@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -146,14 +145,8 @@ final class CandeloroCombat {
     }
 
     private static void addFloor(ServerLevel level, List<BlockPos> marks, Vec3 point, int referenceY) {
-        var column = BlockPos.containing(point);
-        if (!level.hasChunkAt(column) || !level.getWorldBorder().isWithinBounds(column)) {
-            return;
-        }
-        int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
-        if (Math.abs(floor - referenceY) <= 5) {
-            marks.add(column.atY(floor));
-        }
+        BlockPos spot = CandeloroFloor.near(level, BlockPos.containing(point).atY(referenceY));
+        if (spot != null) marks.add(spot);
     }
 
     private boolean allows(ServerPlayer player) {

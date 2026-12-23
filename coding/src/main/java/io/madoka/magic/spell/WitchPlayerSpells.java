@@ -67,7 +67,7 @@ public final class WitchPlayerSpells {
                 hit |= target.hurt(MadokaDamage.magicBurst(caster), damage);
             }
         }
-        WitchVisuals.slash(caster, forward, range, halfAngle);
+        DevotionVisuals.slash(caster, forward, range, halfAngle);
         caster.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.7F);
         return SpellCasting.RESULT_SUCCESS;
     }
@@ -80,7 +80,7 @@ public final class WitchPlayerSpells {
             int stacks = ButterflyMark.getLayers(target, caster.getUUID(), now);
             if (stacks > 0 && hit(caster, target, spell.parameter("damage") + stacks * spell.parameter("damage_per_mark"))) {
                 ButterflyMark.clear(target);
-                WitchVisuals.cocoonBurst(level, target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D));
+                DevotionVisuals.cocoonBurst(level, target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D));
             }
         }
         // 没有带蝶印的目标也照常释放（空放特效），不返还失败
@@ -92,10 +92,10 @@ public final class WitchPlayerSpells {
         LivingEntity target = SpellCasting.aimedMob(caster, range, e -> true);
         if (target != null && hit(caster, target, spell.parameter("damage"))) {
             target.addEffect(new MobEffectInstance(MobEffects.POISON, spell.ticks("poison_seconds")), caster);
-            WitchVisuals.sting(caster, target);
+            TakeVisuals.sting(caster, target);
         } else {
             // 无目标空放：射线打向前方空气
-            WitchVisuals.sting(caster, caster.getEyePosition().add(caster.getLookAngle().scale(range)));
+            TakeVisuals.sting(caster, caster.getEyePosition().add(caster.getLookAngle().scale(range)));
         }
         return SpellCasting.RESULT_SUCCESS;
     }
@@ -109,7 +109,8 @@ public final class WitchPlayerSpells {
                         spell.ticks("slow_seconds"), (int) spell.parameter("slow_amplifier")), caster);
             }
         }
-        WitchVisuals.field(caster.serverLevel(), center, radius, caster.level().getGameTime(), true);
+        TakeVisuals.honeyField(caster.serverLevel(), center, radius, caster.level().getGameTime(), true,
+                PlayerMadokaData.of(caster).usesDarkPalette());
         caster.playSound(SoundEvents.HONEY_BLOCK_SLIDE, 0.9F, 0.8F);
         return SpellCasting.RESULT_SUCCESS;
     }

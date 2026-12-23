@@ -154,6 +154,8 @@ public final class MadokaConfig {
     public static final ForgeConfigSpec.DoubleValue MERMAID_CHORUS_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue GLUTTONY_SWEEP_RADIUS;
     public static final ForgeConfigSpec.DoubleValue GLUTTONY_SLAM_RADIUS;
+    public static final ForgeConfigSpec.IntValue GLUTTONY_MIMIC_INTERVAL;
+    public static final ForgeConfigSpec.IntValue GLUTTONY_MIMIC_FIRST_DELAY;
     public static final ForgeConfigSpec.DoubleValue CANDELORO_CAST_RANGE;
     public static final ForgeConfigSpec.IntValue CANDELORO_REST;
     public static final ForgeConfigSpec.IntValue CANDELORO_WARNING;
@@ -340,8 +342,10 @@ public final class MadokaConfig {
         SALVATION_CAST_INTERVAL = builder.defineInRange("rest_ticks", 70, 30, 1200);
         SALVATION_ARROW_RADIUS = builder.defineInRange("arrow_rain_radius", 20.0D, 6.0D, 40.0D);
         SALVATION_ARROW_TICKS = builder.defineInRange("arrow_rain_ticks", 100, 20, 300);
-        SALVATION_ARROWS_PER_WAVE = builder.defineInRange("arrows_per_wave", 9, 1, 24);
-        SALVATION_ARROW_DAMAGE = builder.defineInRange("arrow_damage", 4.0D, 0.0D, 40.0D);
+        SALVATION_ARROWS_PER_WAVE = builder.comment("每4刻落下一波光箭，旧版低密度数值自动提升至36支。")
+                .defineInRange("arrows_per_wave", 36, 36, 96);
+        SALVATION_ARROW_DAMAGE = builder.comment("每秒整圆结算一次的伤害，不按光箭数量叠加。")
+                .defineInRange("arrow_damage", 4.0D, 0.0D, 40.0D);
         SALVATION_HEAVEN_RADIUS = builder.defineInRange("heaven_radius", 18.0D, 8.0D, 40.0D);
         SALVATION_HEAVEN_WARNING = builder.defineInRange("heaven_warning_ticks", 85, 30, 240);
         SALVATION_HEAVEN_DAMAGE = builder.defineInRange("heaven_damage", 10.0D, 0.0D, 60.0D);
@@ -393,6 +397,10 @@ public final class MadokaConfig {
         builder.pop();
         GLUTTONY_SWEEP_RADIUS = builder.defineInRange("gluttony_sweep_radius", 7.0D, 3.0D, 24.0D);
         GLUTTONY_SLAM_RADIUS = builder.defineInRange("gluttony_slam_radius", 5.0D, 3.0D, 24.0D);
+        builder.push("gluttony");
+        GLUTTONY_MIMIC_INTERVAL = builder.defineInRange("mimic_interval", 80, 20, 600);
+        GLUTTONY_MIMIC_FIRST_DELAY = builder.defineInRange("mimic_first_delay", 40, 0, 400);
+        builder.pop();
         builder.push("candeloro");
         CANDELORO_CAST_RANGE = builder.defineInRange("cast_range", 21.0D, 8.0D, 38.0D);
         CANDELORO_REST = builder.defineInRange("rest_ticks", 78, 20, 1200);

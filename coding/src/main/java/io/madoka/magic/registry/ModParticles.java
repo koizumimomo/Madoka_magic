@@ -23,6 +23,7 @@ public final class ModParticles {
         // Initialize the enums before attaching their deferred registrations.
         Devotion.values();
         Take.values();
+        Atonement.values();
         Witch.values();
         CircleStreak.values();
         Idol.values();
@@ -58,13 +59,19 @@ public final class ModParticles {
         WITHER_TAINT("wither_taint");
 
         private final RegistryObject<SimpleParticleType> particle;
+        private final RegistryObject<SimpleParticleType> darkParticle;
 
         Devotion(String id) {
             particle = TYPES.register(id, () -> new SimpleParticleType(false));
+            darkParticle = TYPES.register(id + "_dark", () -> new SimpleParticleType(false));
         }
 
         public SimpleParticleType get() {
             return particle.get();
+        }
+
+        public SimpleParticleType get(boolean dark) {
+            return (dark ? darkParticle : particle).get();
         }
     }
 
@@ -72,13 +79,40 @@ public final class ModParticles {
         HONEY("honey_mote"), SEED("dandelion_seed"), ILLUSION("honey_illusion");
 
         private final RegistryObject<SimpleParticleType> particle;
+        private final RegistryObject<SimpleParticleType> darkParticle;
 
         Take(String id) {
             particle = TYPES.register(id, () -> new SimpleParticleType(false));
+            darkParticle = TYPES.register(id + "_dark", () -> new SimpleParticleType(false));
         }
 
         public SimpleParticleType get() {
             return particle.get();
+        }
+
+        public SimpleParticleType get(boolean dark) {
+            return (dark ? darkParticle : particle).get();
+        }
+    }
+
+    /** 赎罪系技能粒子：原色调与紫黑色两套贴图。 */
+    public enum Atonement {
+        THORN("atonement_thorn"), BLADE("atonement_blade");
+
+        private final RegistryObject<SimpleParticleType> particle;
+        private final RegistryObject<SimpleParticleType> darkParticle;
+
+        Atonement(String id) {
+            particle = TYPES.register(id, () -> new SimpleParticleType(false));
+            darkParticle = TYPES.register(id + "_dark", () -> new SimpleParticleType(false));
+        }
+
+        public SimpleParticleType get() {
+            return particle.get();
+        }
+
+        public SimpleParticleType get(boolean dark) {
+            return (dark ? darkParticle : particle).get();
         }
     }
 
@@ -107,7 +141,8 @@ public final class ModParticles {
         WITCH_SPOTLIGHT_RING("idol_witch_spotlight_ring"), WITCH_MARK("idol_witch_mark"),
         WITCH_MARK_FADE("idol_witch_mark_fade"), WITCH_APPLAUSE("idol_witch_applause"),
         WITCH_PETAL("idol_witch_petal"), WITCH_FINALE("idol_witch_finale"), WITCH_MOTE("idol_witch_mote"),
-        WITCH_MOTE_LOOP("idol_witch_mote_loop");
+        WITCH_MOTE_LOOP("idol_witch_mote_loop"),
+        HALF_FINALE("idol_half_finale"), HALF_PETAL("idol_half_petal"), HALF_APPLAUSE("idol_half_applause");
 
         private final RegistryObject<SimpleParticleType> particle;
 

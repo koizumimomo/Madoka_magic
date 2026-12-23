@@ -22,6 +22,10 @@ public record WitchCast(Kind kind, BlockPos center, double radius, double marker
         CANDELORO_CAKES, CANDELORO_CUTLERY, CANDELORO_TEA
     }
 
+    public static final int RAIN_WAVE_TICKS = 4;
+    public static final int RAIN_FALL_TICKS = 12;
+    public static final int RAIN_HIT_TICKS = 20;
+    public static final int RAIN_HEIGHT = 13;
     public static final int LANES = 5;
     public static final double BEAM_HEIGHT = 16.0D;
     public static final double PROCESSION_DEPTH = 0.85D;
@@ -56,6 +60,16 @@ public record WitchCast(Kind kind, BlockPos center, double radius, double marker
                      long start, long strike, long end, List<BlockPos> markers, int direction, int gap, int wheelLanes) {
         this(kind, center, radius, markerRadius, start, strike, end, markers, direction, gap, wheelLanes,
                 Vec3.atBottomCenterOf(center));
+    }
+
+    // 与车轮、分身一样，借用已有的技能专用整数字段同步数量，不逐支发送实体包。
+    static WitchCast arrowRain(BlockPos center, double radius, long now, int duration, int arrows) {
+        return new WitchCast(Kind.ARROW_RAIN, center, radius, 0, now, now + RAIN_FALL_TICKS,
+                now + RAIN_FALL_TICKS + duration, List.of(), 0, -1, arrows);
+    }
+
+    public int arrowsPerWave() {
+        return Mth.clamp(wheelLanes, 36, 96);
     }
 
     public Vec3 castPoint(double across, double y, double forward) {

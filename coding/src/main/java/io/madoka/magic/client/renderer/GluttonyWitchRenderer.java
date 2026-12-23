@@ -72,6 +72,18 @@ public final class GluttonyWitchRenderer extends MobRenderer<GluttonyWitchEntity
 
     private static float verticalScale(GluttonyWitchEntity witch, float partialTick) {
         float progress = witch.phaseProgress(partialTick);
+        var cast = witch.getMimicCast();
+        if (cast != null && witch.phase() == GluttonyWitchEntity.Phase.HUNT) {
+            double now = witch.level().getGameTime() + partialTick;
+            if (now < cast.strike()) {
+                double t = Mth.clamp((now - cast.start()) / Math.max(1.0D, cast.strike() - cast.start()), 0.0D, 1.0D);
+                return 1.0F + 0.2F * (float) t;
+            }
+            double after = now - cast.strike();
+            if (after < 8.0D) {
+                return Mth.lerp((float) Mth.clamp(after / 8.0D, 0.0D, 1.0D), 0.9F, 1.0F);
+            }
+        }
         return switch (witch.phase()) {
             case SWEEP -> Mth.lerp(progress, 1.0F, 0.35F);
             case LEAP -> Mth.lerp(progress, 1.0F, 1.62F);

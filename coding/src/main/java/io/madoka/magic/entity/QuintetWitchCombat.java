@@ -1,6 +1,7 @@
 package io.madoka.magic.entity;
 
 import io.madoka.magic.config.MadokaConfig;
+import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.registry.ModEffects;
 import io.madoka.magic.spell.ThornTracker;
 import net.minecraft.core.BlockPos;
@@ -30,8 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 
 final class QuintetWitchCombat {
-    private static final int ARROW_WAVE_INTERVAL = 4;
-    private static final int ARROW_FALL_HEIGHT = 11;
+    private static final double CROSS_OFFSET = 9.0D;
     private static final int LIGHT_FLASH_TICKS = 12;
     private static final int CROSS_FLASH_TICKS = 16;
     private static final int SALVATION_ATTACKS = 4;
@@ -72,11 +72,11 @@ final class QuintetWitchCombat {
             return false;
         }
         int recovery = switch (cast.kind()) {
-            case HEAVEN, REDEMPTION, SALVATION_CROSS -> MadokaConfig.SALVATION_CAST_INTERVAL.get();
+            case ARROW_RAIN, HEAVEN, REDEMPTION, SALVATION_CROSS -> MadokaConfig.SALVATION_CAST_INTERVAL.get();
             case PROCESSION -> MadokaConfig.NUTCRACKER_PROCESSION_INTERVAL.get();
             case WHEEL_WAVE, MERMAID_SWEEP, MERMAID_NOTES -> MadokaConfig.MERMAID_RECOVERY.get();
             case OPHELIA_DASH -> MadokaConfig.OPHELIA_REST.get();
-            case ARROW_RAIN, ATONEMENT_SUMMON, ATONEMENT_LINE, NIGHT_LIGHTNING, MERCY_WAVE,
+            case ATONEMENT_SUMMON, ATONEMENT_LINE, NIGHT_LIGHTNING, MERCY_WAVE,
                     CANDELORO_CAKES, CANDELORO_CUTLERY, CANDELORO_TEA -> 0;
         };
         endCast(now, recovery);
@@ -101,8 +101,8 @@ final class QuintetWitchCombat {
             } else {
                 switch (cast.kind()) {
                     case ARROW_RAIN -> {
-                        if ((now - cast.start()) % ARROW_WAVE_INTERVAL == 0) {
-                            rainWave(level);
+                        if (now >= cast.strike() && (now - cast.strike()) % WitchCast.RAIN_HIT_TICKS == 0) {
+                            strikeRain(level);
                         }
                     }
                     case HEAVEN -> tickHeaven(level, now);
@@ -122,7 +122,7 @@ final class QuintetWitchCombat {
             return;
         }
 
-        BlockPos center = center(level);
+        BlockPos center = BarrierScenes.salvationCastFloor(level, witch.blockPosition());
         if (!mercyUsed && witch.getHealth() <= witch.getMaxHealth() * 0.5F
                 && !targets(level, center, WitchCast.MERCY_WAVE_RADIUS, WitchCast.BEAM_HEIGHT).isEmpty()) {
             mercyUsed = true;
@@ -144,9 +144,9 @@ final class QuintetWitchCombat {
         }
         double arrowRadius = MadokaConfig.SALVATION_ARROW_RADIUS.get();
         updateCast(switch (salvationTurn) {
-            case 0 -> new WitchCast(WitchCast.Kind.ARROW_RAIN, center,
-                    arrowRadius * mercyAreaScale(level, center, arrowRadius, ARROW_FALL_HEIGHT),
-                    0.0D, now, now, now + MadokaConfig.SALVATION_ARROW_TICKS.get(), List.of());
+            case 0 -> WitchCast.arrowRain(center,
+                    arrowRadius * mercyAreaScale(level, center, arrowRadius, WitchCast.RAIN_HEIGHT),
+                    now, MadokaConfig.SALVATION_ARROW_TICKS.get(), MadokaConfig.SALVATION_ARROWS_PER_WAVE.get());
             case 1 -> heaven(level, center, now);
             case 2 -> redemption(level, center, now);
             default -> startCross(level, center, now);
@@ -155,9 +155,6 @@ final class QuintetWitchCombat {
         readyAt = cast.end() + MadokaConfig.SALVATION_CAST_INTERVAL.get();
         witch.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F,
                 cast.kind() == WitchCast.Kind.ARROW_RAIN ? 1.35F : 0.85F);
-        if (cast.kind() == WitchCast.Kind.ARROW_RAIN) {
-            rainWave(level);
-        }
     }
 
     private void tickMercy(ServerLevel level, long now) {
@@ -204,9 +201,13 @@ final class QuintetWitchCombat {
     private WitchCast startCross(ServerLevel level, BlockPos center, long now) {
         var target = salvationTargets(level, center, MadokaConfig.SALVATION_BEAM_RANGE.get(), WitchCast.BEAM_HEIGHT).stream()
                 .min(Comparator.comparingDouble(witch::distanceToSqr));
-        BlockPos mark = target.map(player -> findFloor(level, player.blockPosition(), player.getBlockY())).orElse(center);
+        // 交点固定在祭坛外沿，射线朝向目标而不把整座十字搬到玩家脚下。
+        Vec3 base = Vec3.atBottomCenterOf(center);
+        int yaw = yawTo(base, target.map(ServerPlayer::position).orElse(base), witch.getYRot());
+        BlockPos site = BlockPos.containing(base.add(Vec3.directionFromRotation(0, yaw).scale(CROSS_OFFSET)));
+        BlockPos mark = findFloor(level, site, witch.getBlockY());
+        if (mark == null) mark = witch.blockPosition();
         double scale = target.filter(QuintetWitchCombat::hasMercyMark).isPresent() ? MERCY_RANGE_MULTIPLIER : 1.0D;
-        int yaw = yawTo(Vec3.atBottomCenterOf(center), Vec3.atBottomCenterOf(mark), witch.getYRot());
         long strike = now + MadokaConfig.SALVATION_CROSS_WARNING.get();
         return new WitchCast(WitchCast.Kind.SALVATION_CROSS, mark, MadokaConfig.SALVATION_CROSS_REACH.get() * scale,
                 MadokaConfig.SALVATION_CROSS_HALF_WIDTH.get() * scale, now, strike, strike + CROSS_FLASH_TICKS, List.of(), yaw, -1);
@@ -345,31 +346,13 @@ final class QuintetWitchCombat {
                 : (int) Math.round(-Mth.atan2(offset.x, offset.z) * Mth.RAD_TO_DEG);
     }
 
-    private void rainWave(ServerLevel level) {
-        var center = cast.center();
-        for (int i = 0; i < MadokaConfig.SALVATION_ARROWS_PER_WAVE.get(); i++) {
-            BlockPos column = randomColumn(center, cast.radius());
-            spawnArrow(level, column, column.getX() + 0.5D, column.getZ() + 0.5D);
-        }
-        var players = targets(level, center, cast.radius(), ARROW_FALL_HEIGHT);
-        if (!players.isEmpty()) {
-            var player = players.get(witch.getRandom().nextInt(players.size()));
-            double x = player.getX() + (witch.getRandom().nextDouble() - 0.5D) * 3.5D;
-            double z = player.getZ() + (witch.getRandom().nextDouble() - 0.5D) * 3.5D;
-            if (distanceSqr(center, x, z) <= cast.radius() * cast.radius()) {
-                spawnArrow(level, BlockPos.containing(x, center.getY(), z), x, z);
-            }
-        }
-    }
-
-    private void spawnArrow(ServerLevel level, BlockPos column, double x, double z) {
-        BlockPos ground = findFloor(level, column, column.getY());
-        if (ground == null || distanceSqr(cast.center(), x, z) > cast.radius() * cast.radius()) {
-            return;
-        }
-        int y = Math.min(ground.getY() + ARROW_FALL_HEIGHT, level.getMaxBuildHeight() - 1);
-        if (y > ground.getY()) {
-            LightArrowEntity.fall(level, witch, new Vec3(x, y, z), MadokaConfig.SALVATION_ARROW_DAMAGE.get());
+    private void strikeRain(ServerLevel level) {
+        // 只用预警圆做命中判定。一次脉冲只遍历一次访客，箭矢仅在客户端绘制。
+        float damage = MadokaConfig.SALVATION_ARROW_DAMAGE.get().floatValue();
+        if (damage <= 0) return;
+        for (var player : targets(level, cast.center(), cast.radius(), WitchCast.RAIN_HEIGHT)) {
+            if (player.getBoundingBox().maxY < cast.origin().y) continue;
+            WitchCombat.hurtWithoutKnockback(player, witch.damageSources().indirectMagic(witch, witch), damage);
         }
     }
 
@@ -381,7 +364,7 @@ final class QuintetWitchCombat {
         var shelters = List.of(center.offset(0, 0, (int) offset), center.offset((int) offset, 0, 0),
                 center.offset(0, 0, -(int) offset), center.offset(-(int) offset, 0, 0)).stream()
                 .map(pos -> {
-                    var floor = findFloor(level, pos, center.getY());
+                    var floor = findFloor(level, pos, witch.getBlockY());
                     return floor == null ? pos : floor;
                 }).toList();
         return new WitchCast(WitchCast.Kind.HEAVEN, center, radius, SHELTER_RADIUS, now, strike,
@@ -417,17 +400,19 @@ final class QuintetWitchCombat {
     private WitchCast redemption(ServerLevel level, BlockPos center, long now) {
         double baseRange = MadokaConfig.SALVATION_BEAM_RANGE.get();
         double scale = mercyAreaScale(level, center, baseRange, WitchCast.BEAM_HEIGHT);
-        double range = baseRange * scale;
+        double range = Math.min(baseRange, 15.0D) * scale;
         Set<BlockPos> marks = new LinkedHashSet<>();
+        Vec3 base = Vec3.atBottomCenterOf(center);
         for (var player : salvationTargets(level, center, baseRange, WitchCast.BEAM_HEIGHT)) {
-            BlockPos feet = player.blockPosition();
-            BlockPos floor = findFloor(level, feet, feet.getY());
-            marks.add(floor == null ? feet : floor);
+            Vec3 offset = player.position().subtract(base).multiply(1, 0, 1);
+            if (offset.lengthSqr() > range * range) offset = offset.normalize().scale(range - 0.75D);
+            BlockPos floor = findFloor(level, BlockPos.containing(base.add(offset)), witch.getBlockY());
+            if (floor != null) marks.add(floor);
         }
         int desired = marks.size() + MadokaConfig.SALVATION_BEAM_RANDOM_MARKS.get();
         for (int i = 0; i < MadokaConfig.SALVATION_BEAM_RANDOM_MARKS.get() * 4 && marks.size() < desired; i++) {
             BlockPos column = randomColumn(center, range);
-            BlockPos floor = findFloor(level, column, center.getY());
+            BlockPos floor = findFloor(level, column, witch.getBlockY());
             if (floor != null && distanceSqr(center, floor.getX() + 0.5D, floor.getZ() + 0.5D) <= range * range) {
                 marks.add(floor);
             }

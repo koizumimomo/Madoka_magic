@@ -67,11 +67,11 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     private static final String TAG_THEME = "theme";
     private static final String TAG_OWNER = "owner";
     private static final String DEFAULT_THEME = "sacrifice";
-    public static final double SALVATION_MODEL_LIFT = 0.26D;
-    public static final float SALVATION_MODEL_HEIGHT = 5.47F;
-    private static final EntityDimensions SALVATION_DIMENSIONS = EntityDimensions.scalable(4.1F, 4.15F);
-    private static final EntityDimensions SALVATION_CULLING = EntityDimensions.scalable(6.5F, SALVATION_MODEL_HEIGHT);
-    private static final double SALVATION_MELEE_REACH = 3.2D;
+    public static final float SALVATION_SCALE = 2.0F;
+    public static final double SALVATION_MODEL_LIFT = 0.26D * SALVATION_SCALE;
+    public static final float SALVATION_MODEL_HEIGHT = 5.47F * SALVATION_SCALE;
+    private static final EntityDimensions SALVATION_DIMENSIONS = EntityDimensions.scalable(4.1F * SALVATION_SCALE, 4.15F * SALVATION_SCALE);
+    private static final EntityDimensions SALVATION_CULLING = EntityDimensions.scalable(6.5F * SALVATION_SCALE, SALVATION_MODEL_HEIGHT);
     private static final EntityDimensions BUTTERFLY_DIMENSIONS = EntityDimensions.scalable(1.25F, 2.9F);
     private static final EntityDimensions BUTTERFLY_CULLING = EntityDimensions.scalable(4.7F, 3.4F);
     private static final EntityDimensions TAKING_DIMENSIONS = EntityDimensions.scalable(1.6F, 4.125F);
@@ -198,7 +198,28 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     @Override
     public boolean isNoGravity() {
-        return super.isNoGravity() || isTakingWitch() || isWalpurgisNight();
+        return super.isNoGravity() || isTakingWitch() || isWalpurgisNight() || isSalvation();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !isSalvation() && super.isPushable();
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (!isSalvation()) super.knockback(strength, x, z);
+    }
+
+    @Override
+    public void move(MoverType type, Vec3 motion) {
+        // 固定祭坛上的本体；仍允许传送、初次放置和正常的施法 AI。
+        if (isSalvation()) {
+            setDeltaMovement(Vec3.ZERO);
+            fallDistance = 0;
+            return;
+        }
+        super.move(type, motion);
     }
 
     @Override
@@ -248,14 +269,6 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
                 return !isAtonement() && !isMermaid() && !WitchTypes.NUTCRACKER.equals(getThemeId()) && super.canContinueToUse();
             }
 
-            @Override
-            protected double getAttackReachSqr(LivingEntity target) {
-                if (isSalvation()) {
-                    double reach = SALVATION_MELEE_REACH + target.getBbWidth() * 0.5D;
-                    return reach * reach;
-                }
-                return super.getAttackReachSqr(target);
-            }
         });
         this.goalSelector.addGoal(1, new RangedAttackGoal(this, 1.0D, MadokaConfig.MERMAID_NOTE_INTERVAL.get(),
                 MadokaConfig.MERMAID_NOTE_RANGE.get().floatValue()) {
@@ -294,7 +307,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
         if (isTakingWitch()) {
             updateTakingHover();
         }
-        if (isWalpurgisNight()) {
+        if (isWalpurgisNight() || isSalvation()) {
             setDeltaMovement(Vec3.ZERO);
         }
         if (isPrincess()) {
@@ -355,7 +368,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     }
 
     private boolean controlsOwnMovement() {
-        return isWalpurgisNight() || getQuintetCast() != null && (isMermaid() || isOphelia() || isAtonement() || isCandeloro())
+        return isSalvation() || isWalpurgisNight() || getQuintetCast() != null && (isMermaid() || isOphelia() || isAtonement() || isCandeloro())
                 || isAtonement() && getRainVisual() != 0;
     }
 

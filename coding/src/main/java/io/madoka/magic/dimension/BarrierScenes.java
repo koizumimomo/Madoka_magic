@@ -60,25 +60,34 @@ public final class BarrierScenes {
 
     /** 该主题是否已有场景生成。 */
     public static boolean hasScene(String theme) {
-        return usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
+        return WitchTypes.SALVATION.equals(theme) || usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
                 || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme)
-                || WitherBarrierScene.THEME.equals(theme);
+                || WitherBarrierScene.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme);
     }
 
     /** 踏入竞技场后才生成首领；有前厅守卫的主题会先放守卫。 */
     public static boolean hasDelayedBoss(String theme) {
         return SieglindeCourt.THEME.equals(theme) || BrunhildeCaldera.THEME.equals(theme)
-                || AnnegretTeaParty.THEME.equals(theme)
+                || AnnegretTeaParty.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme)
+                || hasDelayedWitch(theme)
                 || IgnisBarrierScene.THEME.equals(theme) || EnderGuardianBarrierScene.THEME.equals(theme)
                 || NetheriteMonstrosityBarrierScene.THEME.equals(theme) || HarbingerBarrierScene.THEME.equals(theme)
                 || MaledictusBarrierScene.THEME.equals(theme) || RelicCourt.forTheme(theme) != null;
     }
 
+    /** 本模组的入场触发型魔女，不依赖联动模组提供首领。 */
+    public static boolean hasDelayedWitch(String theme) {
+        return CandeloroReception.THEME.equals(theme) || WitchTypes.OPHELIA.equals(theme);
+    }
+
     /** 只在玩家踏入竞技场时返回首领点，由调用方先验证遭遇的待生成标记。 */
     public static BlockPos delayedBossPoint(BlockPos arena, String theme, Vec3 player) {
+        if (GluttonyBarrierScene.THEME.equals(theme)) return GluttonyBarrierScene.trigger(arena, player);
         if (SieglindeCourt.THEME.equals(theme)) return SieglindeCourt.trigger(arena, player);
         if (BrunhildeCaldera.THEME.equals(theme)) return BrunhildeCaldera.trigger(arena, player);
         if (AnnegretTeaParty.THEME.equals(theme)) return AnnegretTeaParty.trigger(arena, player);
+        if (CandeloroReception.THEME.equals(theme)) return CandeloroReception.trigger(arena, player);
+        if (WitchTypes.OPHELIA.equals(theme)) return OpheliaStage.trigger(arena, player);
         if (IgnisBarrierScene.THEME.equals(theme) && IgnisBarrierScene.isInsideArena(arena, player)) {
             return IgnisBarrierScene.bossPoint(arena);
         }
@@ -111,6 +120,9 @@ public final class BarrierScenes {
 
     /** 检查该遭遇是否已有封闭场地；旧版还在进行的平地遭遇继续走原逻辑。 */
     public static boolean hasEnclosedArena(ServerLevel level, BlockPos arena, String theme) {
+        if (GluttonyBarrierScene.THEME.equals(theme) && GluttonyBarrierScene.isBuilt(level, arena)) {
+            return true;
+        }
         if (AmethystCrabBarrierScene.THEME.equals(theme) && AmethystCrabBarrierScene.isBuilt(level, arena)) {
             return true;
         }
@@ -118,6 +130,9 @@ public final class BarrierScenes {
     }
 
     public static BlockPos enclosedArenaPoint(BlockPos arena, String theme) {
+        if (GluttonyBarrierScene.THEME.equals(theme)) {
+            return GluttonyBarrierScene.center(arena);
+        }
         return WitherBarrierScene.THEME.equals(theme)
                 ? WitherBarrierScene.arenaFloorPoint(arena) : AmethystCrabBarrierScene.arenaPoint(arena);
     }
@@ -128,8 +143,32 @@ public final class BarrierScenes {
                 ? MermaidBarrierScene.stagePoint(level, arena) : null;
     }
 
+    /** 只有新建圣堂才使用高台坐标，避免把旧平地遭遇的玩家送进半空。 */
+    public static BlockPos salvationAltar(ServerLevel level, BlockPos arena, String theme) {
+        return WitchTypes.SALVATION.equals(theme) && SalvationCathedral.built(level, arena)
+                ? SalvationCathedral.altar(arena) : null;
+    }
+
+    /** 以本体脚下为圆心，圣堂的预警线贴外圈地面而非高两格的祭台。 */
+    public static BlockPos salvationCastFloor(ServerLevel level, BlockPos feet) {
+        return level.dimension().equals(MadokaDimensions.witchLevel(WitchTypes.SALVATION))
+                ? SalvationCathedral.castFloor(level, feet) : feet;
+    }
+
     /** 屋顶下的出口不能用高度图；未改造的旧遭遇仍由调用方使用原出口算法。 */
     public static BlockPos fixedExitPoint(ServerLevel level, BlockPos arena, String theme) {
+        if (WitchTypes.SALVATION.equals(theme) && SalvationCathedral.built(level, arena)) {
+            return SalvationCathedral.altar(arena);
+        }
+        if (WitchTypes.OPHELIA.equals(theme) && OpheliaStage.built(level, arena)) {
+            return OpheliaStage.center(arena);
+        }
+        if (CandeloroReception.THEME.equals(theme) && CandeloroReception.built(level, arena)) {
+            return CandeloroReception.center(arena);
+        }
+        if (GluttonyBarrierScene.THEME.equals(theme) && GluttonyBarrierScene.isBuilt(level, arena)) {
+            return GluttonyBarrierScene.center(arena);
+        }
         if (SieglindeCourt.THEME.equals(theme) && SieglindeCourt.built(level, arena)) {
             return SieglindeCourt.center(arena);
         }
@@ -155,6 +194,18 @@ public final class BarrierScenes {
     }
 
     public static BlockPos entryPoint(ServerLevel level, String theme, BlockPos arena) {
+        if (WitchTypes.SALVATION.equals(theme) && SalvationCathedral.built(level, arena)) {
+            return SalvationCathedral.entry(arena);
+        }
+        if (WitchTypes.OPHELIA.equals(theme) && OpheliaStage.built(level, arena)) {
+            return OpheliaStage.entry(arena);
+        }
+        if (CandeloroReception.THEME.equals(theme) && CandeloroReception.built(level, arena)) {
+            return CandeloroReception.entry(arena);
+        }
+        if (GluttonyBarrierScene.THEME.equals(theme) && GluttonyBarrierScene.isBuilt(level, arena)) {
+            return GluttonyBarrierScene.entry(arena);
+        }
         if (SieglindeCourt.THEME.equals(theme) && SieglindeCourt.built(level, arena)) {
             return SieglindeCourt.entry(arena);
         }
@@ -231,12 +282,28 @@ public final class BarrierScenes {
         if (!hasScene(theme)) {
             return;
         }
+        if (WitchTypes.OPHELIA.equals(theme)) {
+            OpheliaStage.build(level, anchor);
+            return;
+        }
+        if (WitchTypes.SALVATION.equals(theme)) {
+            SalvationCathedral.build(level, anchor);
+            return;
+        }
+        if (GluttonyBarrierScene.THEME.equals(theme)) {
+            GluttonyBarrierScene.apply(level, anchor);
+            return;
+        }
         if (SieglindeCourt.THEME.equals(theme)) {
             SieglindeCourt.build(level, anchor);
             return;
         }
         if (BrunhildeCaldera.THEME.equals(theme)) {
             BrunhildeCaldera.build(level, anchor);
+            return;
+        }
+        if (CandeloroReception.THEME.equals(theme)) {
+            CandeloroReception.build(level, anchor);
             return;
         }
         if (AnnegretTeaParty.THEME.equals(theme)) {

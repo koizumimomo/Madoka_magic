@@ -37,6 +37,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ALTAR_ITEM.get());
                         output.accept(ModItems.DISPLAY_RING.get());
                         ModItems.CURSE_WEAPONS.values().forEach(item -> output.accept(item.get()));
+                        output.accept(ModItems.IDOL_MICROPHONE.get());
                         // 测试工具（统一放在标签页最下面）
                         output.accept(ModItems.TEST_RELEASE_CONTRACT.get());
                         output.accept(ModItems.TEST_MAX_PURITY.get());

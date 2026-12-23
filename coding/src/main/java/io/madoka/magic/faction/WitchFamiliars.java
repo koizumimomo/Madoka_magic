@@ -52,6 +52,12 @@ public final class WitchFamiliars {
         return visit != null && data.getUUID(ENCOUNTER_TAG).equals(visit.getEncounter());
     }
 
+    /** 魔女（或模仿她招式的实体）的攻击能否命中该玩家。 */
+    public static boolean allowsAttack(Entity source, ServerPlayer player) {
+        return player.isAlive() && !player.getAbilities().invulnerable
+                && FamiliarVisibility.canWitchTarget(player) && isEncounterVisitor(source, player);
+    }
+
     public static String themeOf(Mob mob) {
         String external = io.madoka.magic.compat.AlexCavesCompat.familiarTheme(mob);
         if (!external.isEmpty()) return external;
@@ -138,7 +144,11 @@ public final class WitchFamiliars {
                 continue;
             }
             level.getChunk(x >> 4, z >> 4);
-            int y = mermaidStage != null ? mermaidStage.getY()
+            boolean enclosed = BarrierScenes.hasEnclosedArena(level, arena, theme);
+            // 招待大厅和武旦戏台传入脚底坐标，半径十二格的使魔环与中心等高。
+            int y = BarrierScenes.hasDelayedWitch(theme) ? arena.getY()
+                    : mermaidStage != null ? mermaidStage.getY()
+                    : enclosed ? BarrierScenes.enclosedArenaPoint(arena, theme).getY()
                     : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             var pos = new BlockPos(x, y, z);
             mob.moveTo(x + 0.5D, y, z + 0.5D, 0, 0);

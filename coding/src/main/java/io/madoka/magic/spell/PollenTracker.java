@@ -91,7 +91,7 @@ public final class PollenTracker {
             }
             if (entry.target.hurt(MadokaDamage.magicBurst(caster),
                     (float) MadokaMath.finalDamage(caster, entry.damage))) {
-                DevotionVisuals.pollen(entry.target);
+                DevotionVisuals.pollen(entry.target, PlayerMadokaData.of(caster).usesDarkPalette());
             }
         }
         if (entries.isEmpty()) {

@@ -156,6 +156,11 @@ public final class ContractWeaponEvents {
         }
         ContractWeapon weapon = held(player);
         updateAttributes(player, weapon);
+        if (weapon == ContractWeapon.IDOL) {
+            // 偶像用麦克风左键打人不造成伤害，只靠右键音符输出。
+            event.setCanceled(true);
+            return;
+        }
         Use use = USES.get(player);
         if (use != null && use.stillHeld(player, weapon) && weapon == ContractWeapon.THORN) {
             if (use.guarding) {

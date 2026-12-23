@@ -97,6 +97,11 @@ public final class TransformationVisuals {
         return form != null && form.state().witch();
     }
 
+    public static boolean isHalfWitch(AbstractClientPlayer player) {
+        var form = trackedForm(player);
+        return form != null && form.state().halfWitch();
+    }
+
     private static Form trackedForm(AbstractClientPlayer player) {
         var form = FORMS.get(player.getUUID());
         return form != null && form.level() == player.level() && form.state().entityId() == player.getId() ? form : null;
@@ -200,7 +205,7 @@ public final class TransformationVisuals {
             boolean witch = local ? ClientMadokaState.isWitchPath() : form.state().witch();
             boolean halfWitch = tracked && form.state().halfWitch();
             String theme = local ? ClientMadokaState.getThemeId() : form.state().theme();
-            if ("idol".equals(theme)) {
+            if ("idol".equals(theme) && !witch && !halfWitch) {
                 continue;
             }
             boolean firstPerson = camera.getEntity() == player && client.options.getCameraType().isFirstPerson();

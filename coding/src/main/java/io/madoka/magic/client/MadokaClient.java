@@ -110,6 +110,8 @@ public final class MadokaClient {
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.FRAME_SHARD.get(), AtonementRenderers.Shard::new);
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.NIGHT_GEAR.get(), NightGearRenderer::new);
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.MERMAID_NOTE.get(), MermaidNoteRenderer::new);
+        event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.IDOL_NOTE.get(),
+                io.madoka.magic.client.renderer.IdolNoteRenderer::new);
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.MOURNING_SKULL_ORBIT.get(), MourningSkullOrbitRenderer::new);
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.DESSERT_FAMILIAR.get(), CandeloroCombatRenderers.Dessert::new);
         event.registerEntityRenderer(io.madoka.magic.registry.ModEntities.CANDELORO_CUTLERY.get(), CandeloroCombatRenderers.Cutlery::new);

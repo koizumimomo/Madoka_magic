@@ -7,6 +7,7 @@ import io.madoka.magic.entity.WitchCast;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 final class QuintetWitchVisuals {
@@ -30,17 +31,26 @@ final class QuintetWitchVisuals {
         this.out = out;
     }
 
-    void cast(MadokaWitchEntity witch, WitchCast cast, double time, double runner) {
+    void cast(Entity witch, WitchCast cast, double time, double runner) {
         if (time > cast.end()) {
             return;
         }
         boolean striking = time >= cast.strike();
         double radius = cast.radius();
-        switch (cast.kind()) {
-            case ARROW_RAIN -> {
-                ring(Vec3.ZERO, radius, 0.12D, WHITE, 162);
-                ring(Vec3.ZERO, radius - 0.32D, 0.055D, PINK, 108);
+        if (witch instanceof MadokaWitchEntity salvation && salvation.isSalvation() && !striking) {
+            // 独立于落点的施法光冠，十字指向外侧时也始终环绕本体。
+            double charge = Mth.clamp((time - cast.start()) / (cast.strike() - cast.start()), 0, 1);
+            Vec3 halo = witch.position().subtract(cast.origin()).add(0, 5.2D + charge * 1.4D, 0);
+            double size = 5.6D + charge * 0.6D;
+            ring(halo, size, 0.09D, GOLD, 200);
+            ring(halo, size - 0.32D, 0.05D, WHITE, 160);
+            for (int i = 0; i < 12; i++) {
+                double a = i * TURN / 12 + time * 0.018D;
+                star(halo.add(radial(a, size)), i % 3 == 0 ? 0.58D : 0.32D, 4, a, PINK, 230);
             }
+        }
+        switch (cast.kind()) {
+            case ARROW_RAIN -> arrowRain(witch, cast, time);
             case HEAVEN -> {
                 int opacity = striking ? 230 : 115;
                 ring(Vec3.ZERO, radius, 0.14D, PINK, opacity);
@@ -147,6 +157,60 @@ final class QuintetWitchVisuals {
         }
     }
 
+    private void arrowRain(Entity witch, WitchCast cast, double time) {
+        double radius = cast.radius();
+        double elapsed = time - cast.start();
+        double pulse = time < cast.strike() ? 0.0D
+                : Math.max(0, 1 - ((time - cast.strike()) % WitchCast.RAIN_HIT_TICKS) / 6.0D);
+        ring(Vec3.ZERO, radius, 0.15D, WHITE, 212);
+        ring(Vec3.ZERO, radius - 0.29D, 0.075D, PINK, 190);
+        ring(Vec3.ZERO, radius, radius, PINK, (int) (22 + 48 * pulse));
+        double lift = witch.getBlockY() - cast.center().getY();
+        if (lift == 2) {
+            ring(new Vec3(0, 1, 0), Math.min(radius, 7.5D), Math.min(radius, 7.5D), PINK, (int) (22 + 48 * pulse));
+            ring(new Vec3(0, 2, 0), 6.0D, 6.0D, PINK, (int) (22 + 48 * pulse));
+        }
+        // 只绘制还在空中或刚刚触地的几波。等面积分层，以黄金角排布，相邻波次错开。
+        int count = cast.arrowsPerWave();
+        int interval = WitchCast.RAIN_WAVE_TICKS;
+        int last = (int) Math.floor(elapsed / interval);
+        for (int wave = Math.max(0, last - 4); wave <= last; wave++) {
+            int start = wave * interval;
+            if (start >= cast.end() - cast.strike()) break;
+            double age = elapsed - start;
+            double rotation = wave * 1.147D + cast.start() % 360 * Mth.DEG_TO_RAD;
+            for (int i = 0; i < count; i++) {
+                double distance = radius * Math.sqrt((i + (wave % 5 + 0.5D) / 5) / count);
+                double angle = rotation + i * 2.399963229728653D;
+                double x = Math.cos(angle) * distance, z = Math.sin(angle) * distance;
+                double cell = Math.hypot(Math.round(x), Math.round(z));
+                double ground = lift != 2 ? 0 : cell <= 6 ? 2 : cell <= 7.4D ? 1 : 0;
+                double progress = age / WitchCast.RAIN_FALL_TICKS;
+                Vec3 base = new Vec3(x, ground, z);
+                if (progress < 1) {
+                    Vec3 tip = base.add(0, (WitchCast.RAIN_HEIGHT - ground) * (1 - progress * progress), 0);
+                    lightArrow(tip, new Vec3(1, 0, 0));
+                    lightArrow(tip, new Vec3(0, 0, 1));
+                } else if (age < WitchCast.RAIN_FALL_TICKS + 4) {
+                    double fade = 1 - (age - WitchCast.RAIN_FALL_TICKS) / 4;
+                    star(base, 0.48D - 0.26D * fade, 4, angle, GOLD, (int) (190 * fade));
+                }
+            }
+        }
+    }
+
+    private void lightArrow(Vec3 tip, Vec3 axis) {
+        Vec3 neck = tip.add(0, 0.29D, 0);
+        Vec3 tail = tip.add(0, 1.55D, 0);
+        Vec3 width = axis.scale(0.038D);
+        Vec3 flare = axis.scale(0.17D);
+        quad(tip, neck.add(flare), neck.add(0, -0.08D, 0), neck.subtract(flare), GOLD, 250);
+        quad(neck.subtract(width), neck.add(width), tail.add(width), tail.subtract(width), WHITE, 248);
+        quad(tail.add(0, -0.40D, 0), tail.add(flare), tail.add(0, -0.12D, 0), tail.subtract(flare), PINK, 215);
+        beamWing(neck, tail.add(0, 0.7D, 0), flare, PINK, 145);
+        beamWing(neck, tail.add(0, 0.7D, 0), flare.reverse(), PINK, 145);
+    }
+
     void dessertWarning(double radius, double time) {
         ring(Vec3.ZERO, radius, 0.075D, GOLD, 202);
         ring(Vec3.ZERO, radius - 0.1D, 0.20D, PINK, 80);
@@ -160,7 +224,7 @@ final class QuintetWitchVisuals {
         star(Vec3.ZERO, 0.43D, 4, Math.PI / 4, FOAM, glow);
     }
 
-    private void cutleryWarning(MadokaWitchEntity witch, WitchCast cast, int lane, boolean knife) {
+    private void cutleryWarning(Entity witch, WitchCast cast, int lane, boolean knife) {
         Vec3 direction = cast.cutleryDirection(lane, knife);
         Vec3 start = cast.cutleryStart(direction);
         Vec3 far = start.add(direction.scale(cast.radius() - WitchCast.CANDELORO_MUZZLE));
@@ -198,7 +262,7 @@ final class QuintetWitchVisuals {
         }
     }
 
-    private void cross(MadokaWitchEntity witch, WitchCast cast, double time, boolean striking) {
+    private void cross(Entity witch, WitchCast cast, double time, boolean striking) {
         double charge = Mth.clamp((time - cast.start()) / (cast.strike() - cast.start()), 0.0D, 1.0D);
         double fade = 1.0D - (time - cast.strike()) / (cast.end() - cast.strike());
         double strength = striking ? Mth.clamp(fade, 0.0D, 1.0D) : charge;
@@ -224,7 +288,7 @@ final class QuintetWitchVisuals {
         }
     }
 
-    private void atonementLine(MadokaWitchEntity witch, WitchCast cast, double time, boolean striking) {
+    private void atonementLine(Entity witch, WitchCast cast, double time, boolean striking) {
         double charge = Mth.clamp((time - cast.start()) / (cast.strike() - cast.start()), 0, 1);
         double flash = Mth.clamp((cast.end() - time) / (cast.end() - cast.strike()), 0, 1);
         double width = cast.markerRadius();

@@ -56,18 +56,24 @@ public final class IdolVisuals {
             entry("idol_witch_spotlight", 16), entry("idol_witch_spotlight_loop", 16),
             entry("idol_witch_spotlight_ring", 16), entry("idol_witch_mark", 16), entry("idol_witch_mark_fade", 12),
             entry("idol_witch_applause", 8), entry("idol_witch_petal", 8), entry("idol_witch_finale", 18),
-            entry("idol_witch_mote", 16), entry("idol_witch_mote_loop", 32));
+            entry("idol_witch_mote", 16), entry("idol_witch_mote_loop", 32),
+            entry("idol_half_spotlight", 16), entry("idol_half_spotlight_loop", 16), entry("idol_half_spotlight_ring", 16),
+            entry("idol_half_mark", 16), entry("idol_half_mark_fade", 12), entry("idol_half_applause", 8),
+            entry("idol_half_petal", 8), entry("idol_half_finale", 18), entry("idol_half_mote", 16),
+            entry("idol_half_mote_loop", 32));
     private static final Map<String, ResourceLocation[]> FRAMES = new HashMap<>();
 
     private static final class Mark {
         final LivingEntity entity;
         long lastSeen;
         boolean witch;
+        boolean half;
 
-        Mark(LivingEntity entity, long lastSeen, boolean witch) {
+        Mark(LivingEntity entity, long lastSeen, boolean witch, boolean half) {
             this.entity = entity;
             this.lastSeen = lastSeen;
             this.witch = witch;
+            this.half = half;
         }
     }
 
@@ -115,7 +121,9 @@ public final class IdolVisuals {
 
     public static void acceptFx(MadokaNetwork.IdolFx msg) {
         if (msg.kind() == MadokaNetwork.IdolFx.Kind.FINALE) {
-            IdolCurtainOverlay.start(ClientMadokaState.isWitchPath());
+            var self = Minecraft.getInstance().player;
+            boolean half = self != null && TransformationVisuals.isHalfWitch(self);
+            IdolCurtainOverlay.start(ClientMadokaState.isWitchPath() || half);
         }
     }
 
@@ -200,6 +208,7 @@ public final class IdolVisuals {
         Set<Integer> marked = new HashSet<>();
         for (AbstractClientPlayer idol : idols) {
             boolean witch = TransformationVisuals.isWitch(idol);
+            boolean half = !witch && TransformationVisuals.isHalfWitch(idol);
             AABB box = idol.getBoundingBox().inflate(MARK_RANGE);
             int viewers = 0;
             for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box,
@@ -216,10 +225,11 @@ public final class IdolVisuals {
                 }
                 Mark mark = MARKS.get(entity.getId());
                 if (mark == null || mark.entity != entity) {
-                    mark = new Mark(entity, now, witch);
+                    mark = new Mark(entity, now, witch, half);
                 }
                 mark.lastSeen = now;
                 mark.witch = witch;
+                mark.half = half;
                 MARKS.put(entity.getId(), mark);
             }
             VIEWERS.put(idol.getId(), viewers);
@@ -272,13 +282,14 @@ public final class IdolVisuals {
             }
             long elapsed = level.getGameTime() - mark.lastSeen;
             boolean active = elapsed <= 1L;
+            String markPrefix = mark.witch ? "idol_witch_" : mark.half ? "idol_half_" : "idol_";
             String id;
             int frameIndex;
             if (active) {
-                id = mark.witch ? "idol_witch_mark" : "idol_mark";
+                id = markPrefix + "mark";
                 frameIndex = (int) ((level.getGameTime() + mark.entity.getId() * 3L) % 16L);
             } else {
-                id = mark.witch ? "idol_witch_mark_fade" : "idol_mark_fade";
+                id = markPrefix + "mark_fade";
                 frameIndex = Math.min(11, (int) (elapsed * 12L / MARK_FADE_TICKS));
             }
             Vec3 pos = mark.entity.getPosition(partial);
@@ -304,7 +315,8 @@ public final class IdolVisuals {
                 continue;
             }
             boolean witch = TransformationVisuals.isWitch(player);
-            String prefix = witch ? "idol_witch_" : "idol_";
+            boolean half = !witch && TransformationVisuals.isHalfWitch(player);
+            String prefix = witch ? "idol_witch_" : half ? "idol_half_" : "idol_";
             double height = player.getBbHeight();
             double ptime = time + player.getId() * 0.37D;
             int viewers = VIEWERS.getOrDefault(player.getId(), 0);
@@ -359,7 +371,7 @@ public final class IdolVisuals {
                 RenderType coneLayer = RenderType.entityTranslucentEmissive(BEAM_TEXTURE);
                 used.add(coneLayer);
                 drawSpotlightCone(pose.last(), buffers.getBuffer(coneLayer), pos.x - eye.x,
-                        pos.y + 0.03D - eye.y, pos.z - eye.z, intensity, witch);
+                        pos.y + 0.03D - eye.y, pos.z - eye.z, intensity, witch, half);
             }
         }
 
@@ -401,10 +413,10 @@ public final class IdolVisuals {
     }
 
     private static void drawSpotlightCone(PoseStack.Pose pose, VertexConsumer out, double cx, double groundY,
-                                          double cz, double intensity, boolean witch) {
-        int red = witch ? 214 : 255;
-        int green = witch ? 180 : 188;
-        int blue = witch ? 255 : 218;
+                                          double cz, double intensity, boolean witch, boolean half) {
+        int red = half ? 255 : witch ? 214 : 255;
+        int green = half ? 86 : witch ? 180 : 188;
+        int blue = half ? 96 : witch ? 255 : 218;
         double strength = 0.35D + 0.65D * intensity;
         double height = 5.2D;
         double reach = 2.08D;

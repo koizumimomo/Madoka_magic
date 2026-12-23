@@ -95,6 +95,12 @@ public final class BarrierPropEntity extends Entity implements GeoEntity {
                 return new AABB(getX()-12, getY()-1, getZ()-12, getX()+12, getY()+19, getZ()+12);
             case "caldera_standard", "caldera_drum":
                 return new AABB(getX()-6, getY()-1, getZ()-6, getX()+6, getY()+15, getZ()+6);
+            case "reception_pour":
+                return new AABB(getX()-5, getY()-1, getZ()-5, getX()+5, getY()+9, getZ()+5);
+            case "reception_cup", "reception_chair":
+                return new AABB(getX()-2.5, getY()-1, getZ()-2.5, getX()+2.5, getY()+5, getZ()+2.5);
+            case "reception_letter":
+                return new AABB(getX()-1.5, getY()-1.5, getZ()-1.5, getX()+1.5, getY()+1.5, getZ()+1.5);
             case "tea_pour":
                 return new AABB(getX()-9, getY()-1, getZ()-9, getX()+9, getY()+16, getZ()+9);
             case "tea_pawn":

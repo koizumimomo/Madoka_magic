@@ -1,10 +1,12 @@
 package io.madoka.magic.entity;
 
 import io.madoka.magic.config.MadokaConfig;
+import io.madoka.magic.dimension.GluttonyBarrierScene;
 import io.madoka.magic.faction.FamiliarVisibility;
 import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.registry.ModEntities;
 import io.madoka.magic.spell.ThornTracker;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,6 +53,8 @@ public final class GluttonyWitchEntity extends Monster {
             GluttonyWitchEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> PHASE_START = SynchedEntityData.defineId(
             GluttonyWitchEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<CompoundTag> MIMIC_CAST = SynchedEntityData.defineId(
+            GluttonyWitchEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     public enum Phase {
         HUNT(ATTACK_RECOVERY), SWEEP(24), LEAP(20), AIRBORNE(MAX_AIR_TICKS), SPLIT(SPLIT_TICKS);
@@ -65,6 +69,8 @@ public final class GluttonyWitchEntity extends Monster {
     private static final Phase[] PHASES = Phase.values();
 
     private final WitchBossBar bossBar = new WitchBossBar();
+    private final GluttonyMimicCombat mimic = new GluttonyMimicCombat(this);
+    private WitchCast mimicCast;
     private UUID fragmentOf;
     private long fragmentExpires;
     private boolean splitUsed;
@@ -92,6 +98,7 @@ public final class GluttonyWitchEntity extends Monster {
         entityData.define(FRAGMENT, false);
         entityData.define(PHASE, Phase.HUNT.ordinal());
         entityData.define(PHASE_START, 0L);
+        entityData.define(MIMIC_CAST, new CompoundTag());
     }
 
     public boolean isFragment() {
@@ -116,11 +123,29 @@ public final class GluttonyWitchEntity extends Monster {
     }
 
     public boolean interruptWindup() {
-        if (isFragment() || phase() != Phase.SWEEP && phase() != Phase.LEAP) {
+        if (isFragment()) {
+            return false;
+        }
+        if (level() instanceof ServerLevel server && mimic.interruptWindup(server)) {
+            return true;
+        }
+        if (phase() != Phase.SWEEP && phase() != Phase.LEAP) {
             return false;
         }
         begin(Phase.HUNT);
         return true;
+    }
+
+    public WitchCast getMimicCast() {
+        return mimicCast;
+    }
+
+    void setMimicCast(WitchCast cast) {
+        entityData.set(MIMIC_CAST, cast == null ? new CompoundTag() : cast.toTag());
+    }
+
+    boolean splitUsed() {
+        return splitUsed;
     }
 
     @Override
@@ -134,6 +159,8 @@ public final class GluttonyWitchEntity extends Monster {
         super.onSyncedDataUpdated(key);
         if (FRAGMENT.equals(key) || PHASE.equals(key)) {
             refreshDimensions();
+        } else if (MIMIC_CAST.equals(key)) {
+            mimicCast = WitchCast.fromTag(entityData.get(MIMIC_CAST));
         }
     }
 
@@ -157,12 +184,13 @@ public final class GluttonyWitchEntity extends Monster {
         if (isFragment()) {
             tickFragment(server);
         } else {
+            mimic.ambient(server);
             ServerPlayer target = getTarget() instanceof ServerPlayer player && canFight(player) ? player : null;
             tickFight(server, target);
         }
     }
 
-    private boolean canFight(LivingEntity candidate) {
+    boolean canFight(LivingEntity candidate) {
         if (!(candidate instanceof ServerPlayer player) || !player.isAlive() || player.isCreative()
                 || player.isSpectator() || !FamiliarVisibility.canWitchTarget(player)) {
             return false;
@@ -174,11 +202,18 @@ public final class GluttonyWitchEntity extends Monster {
         long age = phaseAge();
         switch (phase()) {
             case HUNT -> {
-                if (target == null || ThornTracker.isBound(this)) {
+                if (target == null) {
+                    mimic.tick(server, null);
+                    return;
+                }
+                if (ThornTracker.isBound(this)) {
+                    mimic.tickBound(server);
                     return;
                 }
                 if (!splitUsed && getHealth() <= getMaxHealth() * SPLIT_HEALTH_RATIO && onGround()) {
                     split(server);
+                } else if (mimic.tick(server, target)) {
+                    setDeltaMovement(0, getDeltaMovement().y, 0);
                 } else if (age >= ATTACK_RECOVERY && onGround() && distanceToSqr(target) <= 144.0D) {
                     setDeltaMovement(0, getDeltaMovement().y, 0);
                     if (leapNext || distanceToSqr(target) > Mth.square(MadokaConfig.GLUTTONY_SWEEP_RADIUS.get())) {
@@ -265,6 +300,11 @@ public final class GluttonyWitchEntity extends Monster {
 
     private void split(ServerLevel server) {
         splitUsed = true;
+        mimic.cancelOnSplit(server);
+        BlockPos anchor = mimic.arenaAnchor(server);
+        if (anchor != null && GluttonyBarrierScene.isBuilt(server, anchor)) {
+            GluttonyBarrierScene.onSplit(server, anchor);
+        }
         begin(Phase.SPLIT);
         for (int side : new int[]{-1, 1}) {
             var fragment = ModEntities.GLUTTONY_WITCH.get().create(server);
@@ -368,6 +408,9 @@ public final class GluttonyWitchEntity extends Monster {
             tag.putUUID("FragmentOf", fragmentOf);
             tag.putLong("FragmentExpires", fragmentExpires);
         }
+        var mimicTag = new CompoundTag();
+        mimic.save(mimicTag);
+        tag.put("Mimic", mimicTag);
     }
 
     @Override
@@ -389,6 +432,9 @@ public final class GluttonyWitchEntity extends Monster {
             fragmentExpires = tag.getLong("FragmentExpires");
             entityData.set(FRAGMENT, true);
             xpReward = 0;
+        }
+        if (tag.contains("Mimic", CompoundTag.TAG_COMPOUND)) {
+            mimic.load(tag.getCompound("Mimic"));
         }
     }
 }

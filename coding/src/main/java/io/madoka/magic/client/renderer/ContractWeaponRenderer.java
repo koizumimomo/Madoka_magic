@@ -54,6 +54,10 @@ public final class ContractWeaponRenderer {
         if (weapon(player) == null || !player.getOffhandItem().isEmpty() || player.isShiftKeyDown()) {
             return;
         }
+        if (weapon(player) == ContractWeapon.IDOL) {
+            // 麦克风由物品自身 use() 发射音符，不拦截原版右键。
+            return;
+        }
         event.setSwingHand(false);
         event.setCanceled(true);
         if (weapon(player) == ContractWeapon.BUTTERFLY || ClientMadokaState.isWitchPath()) {

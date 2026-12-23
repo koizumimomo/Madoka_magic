@@ -6,6 +6,7 @@ import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.dimension.WitherBarrierScene;
 import io.madoka.magic.entity.MadokaWitchEntity;
+import io.madoka.magic.entity.WitchTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,11 +53,14 @@ public final class BarrierGuardEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
                 || player.isCreative() || player.isSpectator()
-                || player.getY() >= WitherBarrierScene.RESCUE_Y) {
+                || player.getY() > 18) {
             return;
         }
         String theme = MadokaDimensions.barrierTheme(player.level().dimension());
         if (WitherBarrierScene.THEME.equals(theme)) {
+            if (player.getY() >= WitherBarrierScene.RESCUE_Y) {
+                return;
+            }
             var saved = MadokaSavedData.get(player.serverLevel());
             MadokaSavedData.Entry entry = saved.getEnter(player.getUUID());
             var encounter = entry != null ? saved.getEncounter(entry.getEncounter()) : null;
@@ -69,14 +73,19 @@ public final class BarrierGuardEvents {
             player.fallDistance = 0.0F;
             return;
         }
-        if (player.getY() > BarrierScenes.VOID_FLOOR || !BarrierScenes.usesVoidRescue(theme)) {
+        boolean salvation = WitchTypes.SALVATION.equals(theme);
+        if (!salvation && (player.getY() > BarrierScenes.VOID_FLOOR || !BarrierScenes.usesVoidRescue(theme))) {
             return;
         }
         var saved = MadokaSavedData.get(player.serverLevel());
         MadokaSavedData.Entry entry = saved.getEnter(player.getUUID());
         var encounter = entry != null ? saved.getEncounter(entry.getEncounter()) : null;
         BlockPos arena = encounter != null ? encounter.arena() : BlockPos.ZERO;
-        BlockPos back = BarrierScenes.rescuePoint(theme, arena);
+        if (salvation && (encounter == null || BarrierScenes.salvationAltar(player.serverLevel(), arena, theme) == null)) {
+            return;
+        }
+        BlockPos back = salvation ? BarrierScenes.entryPoint(player.serverLevel(), theme, arena)
+                : BarrierScenes.rescuePoint(theme, arena);
         player.teleportTo(player.serverLevel(), back.getX() + 0.5D, back.getY(), back.getZ() + 0.5D,
                 player.getYRot(), player.getXRot());
         player.fallDistance = 0.0F;

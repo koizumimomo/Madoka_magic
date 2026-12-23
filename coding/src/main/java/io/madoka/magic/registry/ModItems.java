@@ -8,6 +8,7 @@ import io.madoka.magic.item.ContractWeaponItem;
 import io.madoka.magic.item.CreativeTestItem;
 import io.madoka.magic.item.SoulGemItem;
 import io.madoka.magic.item.GriefSeedItem;
+import io.madoka.magic.item.IdolMicrophoneItem;
 import io.madoka.magic.item.WishMaterialItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -67,11 +68,16 @@ public final class ModItems {
     private static Map<ContractWeapon, RegistryObject<Item>> registerContractWeapons() {
         var weapons = new EnumMap<ContractWeapon, RegistryObject<Item>>(ContractWeapon.class);
         for (ContractWeapon weapon : ContractWeapon.values()) {
-            weapons.put(weapon, ITEMS.register(weapon.id,
-                    () -> new ContractWeaponItem(new Item.Properties().stacksTo(1))));
+            ContractWeapon entry = weapon;
+            weapons.put(entry, ITEMS.register(entry.id, () -> entry == ContractWeapon.IDOL
+                    ? new IdolMicrophoneItem(new Item.Properties().stacksTo(1))
+                    : new ContractWeaponItem(new Item.Properties().stacksTo(1))));
         }
         return Collections.unmodifiableMap(weapons);
     }
+
+    /** 偶像麦克风即偶像的契约武器，保留独立引用名方便取用。 */
+    public static final RegistryObject<Item> IDOL_MICROPHONE = CONTRACT_WEAPONS.get(ContractWeapon.IDOL);
 
     public static final RegistryObject<Item> WISH_BLACK_TULIP = ITEMS.register("wish_black_tulip", WishMaterialItem::new);
     public static final RegistryObject<Item> WISH_HONEY_BOTTLE = ITEMS.register("wish_honey_bottle", WishMaterialItem::new);

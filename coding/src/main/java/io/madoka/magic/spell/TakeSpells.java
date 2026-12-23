@@ -1,6 +1,7 @@
 package io.madoka.magic.spell;
 
 import io.madoka.magic.MadokaMagic;
+import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.faction.Faction;
 import io.madoka.magic.registry.ModParticles.Take;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -61,10 +62,18 @@ public final class TakeSpells {
         SpellEffects.registerPassive(MadokaMagic.MODID + ":dandelion_drift", DANDELION_PASSIVE);
     }
 
-    private record Coating(SpellDefinition definition, Map<UUID, Long> layers) {
+    private static final class Coating {
+        final SpellDefinition definition;
+        final Map<UUID, Long> layers = new HashMap<>();
+        boolean dark;
+
+        Coating(SpellDefinition definition, boolean dark) {
+            this.definition = definition;
+            this.dark = dark;
+        }
     }
 
-    private record Illusion(Mob target, SpellDefinition definition, long end) {
+    private record Illusion(Mob target, SpellDefinition definition, long end, boolean dark) {
     }
 
     private record Drain(UUID owner, int stacks, long end) {
@@ -84,18 +93,19 @@ public final class TakeSpells {
         return FIELDS.computeIfAbsent(level, key -> new FieldState());
     }
 
-    private static void coat(FieldState state, Mob mob, UUID cast, SpellDefinition definition, long now) {
-        Coating coating = state.coatings.computeIfAbsent(mob,
-                key -> new Coating(definition, new HashMap<>()));
-        coating.layers().put(cast, now + definition.ticks("linger_seconds"));
+    private static void coat(FieldState state, Mob mob, UUID cast, SpellDefinition definition, long now,
+                             boolean dark) {
+        Coating coating = state.coatings.computeIfAbsent(mob, key -> new Coating(definition, dark));
+        coating.dark = dark;
+        coating.layers.put(cast, now + definition.ticks("linger_seconds"));
         applySlow(mob, coating);
     }
 
     /** 蜜蜂/蜂刺命中时挂一层蜂蜜（减速/黏滞）。 */
-    static void honeyHit(ServerLevel level, Mob mob, long now) {
+    static void honeyHit(ServerLevel level, Mob mob, long now, boolean dark) {
         SpellDefinition honey = SpellRegistry.get(HONEY);
         if (honey != null) {
-            coat(state(level), mob, UUID.randomUUID(), honey, now);
+            coat(state(level), mob, UUID.randomUUID(), honey, now, dark);
         }
     }
 
@@ -131,7 +141,8 @@ public final class TakeSpells {
             if (definition == null || caster.getRandom().nextDouble() >= definition.parameter("trigger_chance")) {
                 return;
             }
-            applyIllusion(level, mob, definition, level.getGameTime());
+            applyIllusion(level, mob, definition, level.getGameTime(),
+                    PlayerMadokaData.of(caster).usesDarkPalette());
         }
     };
 
@@ -162,15 +173,18 @@ public final class TakeSpells {
                     definition.ticks("slow_falling_seconds"), 0));
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,
                     definition.ticks("speed_seconds"), 1));
-            level.sendParticles(AMBER, victim.getX(), victim.getY() + 1.0D, victim.getZ(),
+            boolean dark = PlayerMadokaData.of(victim).usesDarkPalette();
+            level.sendParticles(dark ? TakeVisuals.amber(true) : AMBER,
+                    victim.getX(), victim.getY() + 1.0D, victim.getZ(),
                     14, 0.4D, 0.4D, 0.4D, 0.03D);
-            TakeVisuals.burst(level, victim.getBoundingBox().getCenter(), 12, 0.3D);
+            TakeVisuals.burst(level, victim.getBoundingBox().getCenter(), 12, 0.3D, dark);
             level.playSound(null, victim.blockPosition(), SoundEvents.BEE_LOOP,
                     SoundSource.PLAYERS, 0.6F, 1.6F);
         }
     };
 
-    private static boolean applyIllusion(ServerLevel level, Mob mob, SpellDefinition definition, long now) {
+    private static boolean applyIllusion(ServerLevel level, Mob mob, SpellDefinition definition, long now,
+                                         boolean dark) {
         double radius = SpellCasting.range(definition.parameter("radius"));
         List<Mob> nearby = familiars(level, mob.getBoundingBox().inflate(radius)).stream()
                 .filter(other -> other != mob && mob.canAttack(other) && mob.hasLineOfSight(other))
@@ -180,9 +194,9 @@ public final class TakeSpells {
             return false;
         }
         state(level).illusions.put(mob, new Illusion(other, definition,
-                now + definition.ticks("duration_seconds")));
+                now + definition.ticks("duration_seconds"), dark));
         mob.setTarget(other);
-        TakeVisuals.illusion(level, mob, now);
+        TakeVisuals.illusion(level, mob, now, dark);
         return true;
     }
 
@@ -250,8 +264,8 @@ public final class TakeSpells {
             var entry = iterator.next();
             Mob mob = entry.getKey();
             Coating coating = entry.getValue();
-            boolean changed = coating.layers().values().removeIf(end -> now >= end);
-            if (!mob.isAlive() || mob.level() != level || coating.layers().isEmpty()) {
+            boolean changed = coating.layers.values().removeIf(end -> now >= end);
+            if (!mob.isAlive() || mob.level() != level || coating.layers.isEmpty()) {
                 AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
                 if (speed != null) {
                     speed.removeModifier(HONEY_SLOW);
@@ -262,9 +276,11 @@ public final class TakeSpells {
                     applySlow(mob, coating);
                 }
                 if (now % 10L == 0L) {
-                    level.sendParticles(AMBER, mob.getX(), mob.getY() + 0.08D, mob.getZ(),
+                    level.sendParticles(coating.dark ? TakeVisuals.amber(true) : AMBER,
+                            mob.getX(), mob.getY() + 0.08D, mob.getZ(),
                             3, 0.17D, 0.02D, 0.17D, 0.0D);
-                    TakeVisuals.mote(level, Take.HONEY, mob.position().add(0.0D, 0.20D, 0.0D), Vec3.ZERO);
+                    TakeVisuals.mote(level, Take.HONEY, mob.position().add(0.0D, 0.20D, 0.0D),
+                            Vec3.ZERO, coating.dark);
                 }
             }
         }
@@ -275,8 +291,8 @@ public final class TakeSpells {
         if (speed == null) {
             return;
         }
-        int layers = Math.min(coating.layers().size(), (int) coating.definition().parameter("max_layers"));
-        double slow = Math.min(1.0D, layers * coating.definition().parameter("slow_per_layer"));
+        int layers = Math.min(coating.layers.size(), (int) coating.definition.parameter("max_layers"));
+        double slow = Math.min(1.0D, layers * coating.definition.parameter("slow_per_layer"));
         AttributeModifier existing = speed.getModifier(HONEY_SLOW);
         if (existing == null || existing.getAmount() != -slow) {
             speed.removeModifier(HONEY_SLOW);
@@ -297,7 +313,7 @@ public final class TakeSpells {
             mob.setTarget(target);
         }
         if ((now + mob.getId()) % 8L == 0L) {
-            TakeVisuals.illusion(level, mob, now);
+            TakeVisuals.illusion(level, mob, now, illusion.dark());
         }
         if (mob instanceof Slime) {
             tickConfusedSlime(level, mob, illusion, now);

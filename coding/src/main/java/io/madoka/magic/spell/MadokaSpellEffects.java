@@ -2,6 +2,7 @@ package io.madoka.magic.spell;
 
 import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.faction.Faction;
+import io.madoka.magic.registry.ModParticles.Atonement;
 import io.madoka.magic.registry.ModParticles.Devotion;
 import io.madoka.magic.util.MadokaMath;
 import net.minecraft.core.particles.ParticleTypes;
@@ -173,7 +174,7 @@ public final class MadokaSpellEffects {
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.SOUL_ESCAPE,
                 SoundSource.PLAYERS, 0.8F, 0.7F);
-        level.sendParticles(ParticleTypes.SOUL,
+        level.sendParticles(Atonement.THORN.get(PlayerMadokaData.of(caster).usesDarkPalette()),
                 caster.getX(), caster.getY() + 0.6D, caster.getZ(),
                 50, SpellCasting.range(1.6D), SpellCasting.range(0.6D), SpellCasting.range(1.6D), 0.03D);
         return SpellCasting.RESULT_SUCCESS;
@@ -207,10 +208,11 @@ public final class MadokaSpellEffects {
                 target.hurt(MadokaDamage.magicBurst(caster), damage));
 
         // 银白色刀刃自下而上贯穿
-        level.sendParticles(ParticleTypes.END_ROD,
+        boolean dark = PlayerMadokaData.of(caster).usesDarkPalette();
+        level.sendParticles(Atonement.BLADE.get(dark),
                 target.getX(), target.getY() + 0.2D, target.getZ(),
                 8, 0.1D, 0.1D, 0.1D, 0.02D);
-        level.sendParticles(ParticleTypes.END_ROD,
+        level.sendParticles(Atonement.BLADE.get(dark),
                 target.getX(), target.getY() + target.getBbHeight() * 0.6D, target.getZ(),
                 24, SpellCasting.range(0.25D), SpellCasting.range(0.6D), SpellCasting.range(0.25D), 0.04D);
         level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT,
@@ -257,12 +259,13 @@ public final class MadokaSpellEffects {
                 }
                 caster.heal((float) (healthLost * healRatio));
                 reward.accept(definition.parameter("mana_return"));
+                boolean dark = PlayerMadokaData.of(caster).usesDarkPalette();
                 if (target instanceof Mob mob) {
                     long now = level.getGameTime();
-                    TakeSpells.honeyHit(level, mob, now);
+                    TakeSpells.honeyHit(level, mob, now, dark);
                     TakeSpells.drainHit(level, mob, caster, now);
                 }
-                TakeVisuals.burst(level, target.getBoundingBox().getCenter(), 8, 0.22D);
+                TakeVisuals.burst(level, target.getBoundingBox().getCenter(), 8, 0.22D, dark);
             }
             target.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
         } else {

@@ -23,6 +23,10 @@ const witchPalette = {
     ink: hex("#0b0712"), wine: hex("#1a0d29"), plum: hex("#2e1240"), roseDeep: hex("#4a1c68"),
     rose: hex("#7a32a8"), blush: hex("#b36be0"), gold: hex("#d2b0ff"), cream: hex("#f4e6ff"),
 };
+const halfWitchPalette = {
+    ink: hex("#160b26"), wine: hex("#261243"), plum: hex("#3e1d6b"), roseDeep: hex("#5b2b9a"),
+    rose: hex("#8a4fd0"), blush: hex("#b98af0"), gold: hex("#e0c4ff"), cream: hex("#f6ecff"),
+};
 
 function paint(id, side, count, draw, seamless = false) {
     const frames = Array.from({ length: count }, (_, i) => {
@@ -373,6 +377,7 @@ function registerSet(prefix, c) {
 
 registerSet("idol_", normalPalette);
 registerSet("idol_witch_", witchPalette);
+registerSet("idol_half_", halfWitchPalette);
 
 mkdirSync(descriptions, { recursive: true });
 for (const [id, { side, frames }] of effects) {

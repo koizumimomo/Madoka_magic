@@ -3,15 +3,18 @@ package io.madoka.magic.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.madoka.magic.MadokaMagic;
+import io.madoka.magic.entity.GluttonyWitchEntity;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import io.madoka.magic.entity.WitchCast;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -39,7 +42,9 @@ public final class WitchArenaVisuals {
         var witches = client.level.getEntitiesOfClass(MadokaWitchEntity.class, new AABB(eye, eye).inflate(72),
                 witch -> witch.isAlive() && (witch.getRainVisual() != 0 || !witch.getArenaVisual().isEmpty()
                         || witch.getQuintetCast() != null || witch.getCurseRadius() > 0));
-        if (witches.isEmpty()) {
+        var gluttonies = client.level.getEntitiesOfClass(GluttonyWitchEntity.class, new AABB(eye, eye).inflate(72),
+                gluttony -> gluttony.isAlive() && !gluttony.isFragment() && gluttony.getMimicCast() != null);
+        if (witches.isEmpty() && gluttonies.isEmpty()) {
             return;
         }
         var buffers = client.renderBuffers().bufferSource();
@@ -57,26 +62,11 @@ public final class WitchArenaVisuals {
                 }
                 var cast = witch.getQuintetCast();
                 if (cast != null) {
-                    Vec3 origin = cast.origin();
-                    pose.pushPose();
-                    pose.translate(origin.x - eye.x, origin.y - eye.y, origin.z - eye.z);
                     double runner = cast.kind() == WitchCast.Kind.OPHELIA_DASH
-                            ? Mth.clamp(witch.getPosition(event.getPartialTick()).subtract(origin)
+                            ? Mth.clamp(witch.getPosition(event.getPartialTick()).subtract(cast.origin())
                                     .dot(cast.castPoint(0, 0, 1)), 0, cast.radius())
                             : 0;
-                    new QuintetWitchVisuals(pose.last(), buffers.getBuffer(LAYER)).cast(witch, cast, time, runner);
-                    if (cast.kind() == WitchCast.Kind.WHEEL_WAVE) {
-                        MermaidWheelModel.render(cast, time, pose, buffers);
-                    } else if (cast.kind() == WitchCast.Kind.PROCESSION) {
-                        NutcrackerPuppetModel.render(cast, time, pose, buffers);
-                    } else if (cast.kind() == WitchCast.Kind.OPHELIA_DASH) {
-                        OpheliaDecoyModel.render(cast, time, runner, pose, buffers);
-                    } else if (cast.kind() == WitchCast.Kind.ATONEMENT_SUMMON) {
-                        AtonementVisuals.summons(pose, buffers, cast, time);
-                    } else if (cast.kind() == WitchCast.Kind.CANDELORO_TEA) {
-                        CandeloroVisuals.tea(pose, buffers, cast, time);
-                    }
-                    pose.popPose();
+                    renderCast(witch, cast, time, runner, false, pose, buffers, eye);
                 }
             }
             float rain = witch.getRainVisual();
@@ -111,11 +101,45 @@ public final class WitchArenaVisuals {
                     visual.getInt("Pending"), visual.getInt("Warning"), flash, color, true);
             pose.popPose();
         }
+        for (var gluttony : gluttonies) {
+            if (gluttony.isInvisibleTo(client.player) || gluttony.isNoAi()) {
+                continue;
+            }
+            var cast = gluttony.getMimicCast();
+            if (cast == null) {
+                continue;
+            }
+            double time = now + event.getPartialTick();
+            double runner = cast.kind() == WitchCast.Kind.OPHELIA_DASH
+                    ? Mth.clamp(cast.dashDistance(time), 0, cast.radius())
+                    : 0;
+            renderCast(gluttony, cast, time, runner, true, pose, buffers, eye);
+        }
         buffers.endBatch(LAYER);
         buffers.endBatch(WitchSkillVisuals.LAYER);
         buffers.endBatch(AtonementVisuals.CIRCLES);
         buffers.endBatch(MermaidWheelModel.LAYER);
         buffers.endBatch(CandeloroVisuals.TEA);
+    }
+
+    private static void renderCast(Entity caster, WitchCast cast, double time, double runner, boolean mimic,
+                                   PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 eye) {
+        Vec3 origin = cast.origin();
+        pose.pushPose();
+        pose.translate(origin.x - eye.x, origin.y - eye.y, origin.z - eye.z);
+        new QuintetWitchVisuals(pose.last(), buffers.getBuffer(LAYER)).cast(caster, cast, time, runner);
+        if (cast.kind() == WitchCast.Kind.WHEEL_WAVE) {
+            MermaidWheelModel.render(cast, time, pose, buffers);
+        } else if (cast.kind() == WitchCast.Kind.PROCESSION) {
+            NutcrackerPuppetModel.render(cast, time, pose, buffers);
+        } else if (cast.kind() == WitchCast.Kind.OPHELIA_DASH) {
+            OpheliaDecoyModel.render(cast, time, runner, mimic, pose, buffers);
+        } else if (cast.kind() == WitchCast.Kind.ATONEMENT_SUMMON) {
+            AtonementVisuals.summons(pose, buffers, cast, time);
+        } else if (cast.kind() == WitchCast.Kind.CANDELORO_TEA) {
+            CandeloroVisuals.tea(pose, buffers, cast, time);
+        }
+        pose.popPose();
     }
 
     private static void draw(PoseStack.Pose pose, VertexConsumer out, double radius, int pending,

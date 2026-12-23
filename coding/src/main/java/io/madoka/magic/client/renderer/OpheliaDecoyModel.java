@@ -25,16 +25,17 @@ final class OpheliaDecoyModel extends GeoModel<OpheliaDecoyModel.Decoy> {
     private static final Decoy DECOY = new Decoy();
     private static GeoObjectRenderer<Decoy> renderer;
 
-    static void render(WitchCast cast, double time, double runner, PoseStack pose, MultiBufferSource.BufferSource buffers) {
-        if (time > cast.end() || (!cast.hasDecoy(-1) && !cast.hasDecoy(1))) {
+    static void render(WitchCast cast, double time, double runner, boolean center, PoseStack pose,
+                       MultiBufferSource.BufferSource buffers) {
+        if (time > cast.end() || (!center && !cast.hasDecoy(-1) && !cast.hasDecoy(1))) {
             return;
         }
         if (renderer == null) {
             renderer = new GeoObjectRenderer<>(new OpheliaDecoyModel());
         }
         DECOY.dashing = time >= cast.strike();
-        for (int side : new int[]{-1, 1}) {
-            if (!cast.hasDecoy(side)) {
+        for (int side = -1; side <= 1; side++) {
+            if (side == 0 ? !center : !cast.hasDecoy(side)) {
                 continue;
             }
             var pos = cast.castPoint(side * WitchCast.OPHELIA_DECOY_OFFSET, 0, runner);

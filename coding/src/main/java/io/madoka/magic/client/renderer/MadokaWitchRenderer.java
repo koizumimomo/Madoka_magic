@@ -57,7 +57,7 @@ public class MadokaWitchRenderer extends GeoEntityRenderer<MadokaWitchEntity> {
     @Override
     protected int getBlockLightLevel(MadokaWitchEntity witch, BlockPos pos) {
         int light = super.getBlockLightLevel(witch, pos);
-        if (witch.isMermaid() || witch.isAtonement() || witch.isWalpurgisNight() || witch.isCandeloro()) {
+        if (witch.isSalvation() || witch.isMermaid() || witch.isAtonement() || witch.isWalpurgisNight() || witch.isCandeloro()) {
             return Math.max(8, light);
         }
         return witch.isOphelia() ? Math.max(7, light) : light;
@@ -114,7 +114,8 @@ public class MadokaWitchRenderer extends GeoEntityRenderer<MadokaWitchEntity> {
     @Override
     public void scaleModelForRender(float width, float height, PoseStack pose, MadokaWitchEntity witch,
                                     BakedGeoModel model, boolean rerender, float partialTick, int light, int overlay) {
-        float scale = witch.isWalpurgisNight() ? MadokaWitchEntity.NIGHT_MODEL_SCALE : 1.0F;
+        float scale = witch.isWalpurgisNight() ? MadokaWitchEntity.NIGHT_MODEL_SCALE
+                : witch.isSalvation() ? MadokaWitchEntity.SALVATION_SCALE : 1.0F;
         super.scaleModelForRender(width * scale, height * scale, pose, witch, model, rerender, partialTick, light, overlay);
     }
 

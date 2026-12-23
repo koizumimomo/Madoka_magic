@@ -62,6 +62,7 @@ public final class HoneySwarm {
         UUID owner = caster.getUUID();
         int existing = (int) flights.values().stream().filter(f -> f.owner.equals(owner) && f.bee.isAlive() && f.end > now).count();
         int count = Math.min((int) spell.parameter("count"), (int) spell.parameter("max_bees") - existing);
+        boolean dark = PlayerMadokaData.of(caster).usesDarkPalette();
         int spawned = 0;
         for (int i = 0; i < count; i++) {
             Bee bee = EntityType.BEE.create(level);
@@ -77,7 +78,7 @@ public final class HoneySwarm {
             tag.putInt(SLOT, existing + i);
             bee.setPos(orbit(caster, now, existing + i));
             if (level.addFreshEntity(bee)) {
-                TakeVisuals.burst(level, bee.position(), 4, 0.15D);
+                TakeVisuals.burst(level, bee.position(), 4, 0.15D, dark);
                 spawned++;
             }
         }
@@ -135,6 +136,7 @@ public final class HoneySwarm {
             bee.discard();
             return false;
         }
+        boolean dark = PlayerMadokaData.of(owner).usesDarkPalette();
         double range = SpellCasting.range(spell.parameter("range"));
         if (bee.distanceToSqr(owner) > (range + 4.0D) * (range + 4.0D)) {
             bee.discard();
@@ -160,9 +162,9 @@ public final class HoneySwarm {
                 Vec3 motion = target.getDeltaMovement();
                 target.setDeltaMovement(0.0D, motion.y, 0.0D);
                 if (target instanceof Mob mob) {
-                    TakeSpells.honeyHit(level, mob, now);
+                    TakeSpells.honeyHit(level, mob, now, dark);
                 }
-                TakeVisuals.burst(level, target.getBoundingBox().getCenter(), 5, 0.19D);
+                TakeVisuals.burst(level, target.getBoundingBox().getCenter(), 5, 0.19D, dark);
                 level.playSound(null, bee.blockPosition(), SoundEvents.BEE_STING, SoundSource.PLAYERS, 0.45F, 1.4F);
             }
             flight.nextSting = now + Math.max(1, spell.ticks("sting_interval_seconds"));
@@ -176,7 +178,7 @@ public final class HoneySwarm {
             bee.move(MoverType.SELF, movement);
         }
         if ((now + flight.slot) % 6 == 0) {
-            TakeVisuals.mote(level, Take.HONEY, bee.position(), Vec3.ZERO);
+            TakeVisuals.mote(level, Take.HONEY, bee.position(), Vec3.ZERO, dark);
         }
         return true;
     }

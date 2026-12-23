@@ -78,6 +78,7 @@ public final class TooltipDecorations {
             case BUTTERFLY -> "sacrifice";
             case BEE -> "take";
             case THORN -> "atonement";
+            case IDOL -> "idol";
         };
         var style = seed ? RitualVisualStyle.forTheme(theme) : RitualVisualStyle.forPlayer(theme, false);
         int diameter = Math.min(right - left, bottom - top) - 12;

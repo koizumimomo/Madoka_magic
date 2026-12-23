@@ -1,10 +1,12 @@
 package io.madoka.magic.entity;
 
+import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -20,12 +22,12 @@ public final class LightArrowEntity extends AbstractArrow {
         pickup = Pickup.DISALLOWED;
     }
 
-    static void fall(ServerLevel level, MadokaWitchEntity witch, Vec3 from, double damage) {
+    static void fall(ServerLevel level, LivingEntity owner, Vec3 from, double damage) {
         var arrow = ModEntities.LIGHT_ARROW.get().create(level);
         if (arrow == null) {
             return;
         }
-        arrow.setOwner(witch);
+        arrow.setOwner(owner);
         arrow.setPos(from);
         arrow.setBaseDamage(damage);
         arrow.shoot(0, -1, 0, 1.10F, 0.0F);
@@ -34,8 +36,8 @@ public final class LightArrowEntity extends AbstractArrow {
 
     @Override
     public void tick() {
-        if (!level().isClientSide && (tickCount >= MAX_AGE || !(getOwner() instanceof MadokaWitchEntity witch)
-                || !witch.isAlive())) {
+        if (!level().isClientSide && (tickCount >= MAX_AGE || !(getOwner() instanceof LivingEntity owner)
+                || !owner.isAlive())) {
             discard();
             return;
         }
@@ -44,9 +46,8 @@ public final class LightArrowEntity extends AbstractArrow {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return target instanceof ServerPlayer player && !player.getAbilities().invulnerable
-                && getOwner() instanceof MadokaWitchEntity witch && witch.combat().allowsVisitor(player)
-                && super.canHitEntity(target);
+        return target instanceof ServerPlayer player && getOwner() instanceof LivingEntity owner
+                && WitchFamiliars.allowsAttack(owner, player) && super.canHitEntity(target);
     }
 
     @Override

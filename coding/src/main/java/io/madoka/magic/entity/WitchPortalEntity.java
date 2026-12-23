@@ -333,8 +333,11 @@ public class WitchPortalEntity extends Entity {
         boolean compat = CataclysmCompat.isBarrierTheme(getThemeId());
         boolean caves = io.madoka.magic.compat.AlexCavesCompat.isBarrierTheme(getThemeId());
         BlockPos mermaidStage = BarrierScenes.mermaidStagePoint(dimension, anchor, getThemeId());
+        BlockPos altar = BarrierScenes.salvationAltar(dimension, anchor, getThemeId());
         int surfaceY;
-        if (mermaidStage != null) {
+        if (altar != null) {
+            surfaceY = altar.getY();
+        } else if (mermaidStage != null) {
             surfaceY = mermaidStage.getY();
         } else if (BarrierScenes.hasEnclosedArena(dimension, anchor, getThemeId())) {
             surfaceY = BarrierScenes.enclosedArenaPoint(anchor, getThemeId()).getY();
@@ -356,20 +359,9 @@ public class WitchPortalEntity extends Entity {
         } else if (WitchTypes.GLUTTONY.equals(getThemeId())) {
             boss = ModEntities.GLUTTONY_WITCH.get().create(dimension);
         } else {
-            MadokaWitchEntity witch = ModEntities.WITCH.get().create(dimension);
-            if (witch == null) {
-                return false;
-            }
-            UUID owner = encounter.owner();
-            if (owner != null) {
-                var online = dimension.getServer().getPlayerList().getPlayer(owner);
-                witch.setOwnerName(online == null ? "" : online.getGameProfile().getName());
-                witch.setOwnerId(owner);
-            }
-            witch.setThemeId(getThemeId());
-            boss = witch;
+            boss = createWitch(dimension, encounter);
         }
-        if (!addEncounterBoss(dimension, boss, near, mermaidStage != null ? 180.0F : 0.0F, id)) {
+        if (!addEncounterBoss(dimension, boss, near, mermaidStage != null || altar != null ? 180.0F : 0.0F, id)) {
             return false;
         }
         if (compat) {
@@ -382,11 +374,25 @@ public class WitchPortalEntity extends Entity {
         return true;
     }
 
+    private static MadokaWitchEntity createWitch(ServerLevel level, MadokaSavedData.Encounter encounter) {
+        MadokaWitchEntity witch = ModEntities.WITCH.get().create(level);
+        if (witch == null) {
+            return null;
+        }
+        UUID owner = encounter.owner();
+        if (owner != null) {
+            var online = level.getServer().getPlayerList().getPlayer(owner);
+            witch.setOwnerName(online == null ? "" : online.getGameProfile().getName());
+            witch.setOwnerId(owner);
+        }
+        witch.setThemeId(encounter.theme());
+        return witch;
+    }
+
     /** 只由该场遭遇的入场检测调用；登记成功后，后来的玩家不会重复触发。 */
     public static void trySpawnPendingBoss(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (level.getDifficulty() == Difficulty.PEACEFUL
-                || (!CataclysmCompat.isPresent() && !AlexCavesCompat.isPresent())) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         var saved = MadokaSavedData.get(level);
@@ -398,18 +404,42 @@ public class WitchPortalEntity extends Entity {
                 || !level.dimension().equals(MadokaDimensions.witchLevel(encounter.theme()))) {
             return;
         }
+        boolean gluttony = WitchTypes.GLUTTONY.equals(encounter.theme());
+        if (!gluttony && !BarrierScenes.hasDelayedWitch(encounter.theme())
+                && !CataclysmCompat.isPresent() && !AlexCavesCompat.isPresent()) {
+            return;
+        }
         BlockPos point = BarrierScenes.delayedBossPoint(encounter.arena(), encounter.theme(), player.position());
         if (point == null) {
             return;
         }
         level.getChunkAt(point);
+        if (BarrierScenes.hasDelayedWitch(encounter.theme())) {
+            if (addEncounterBoss(level, createWitch(level, encounter), point, 180.0F, id)) {
+                saved.markBossSpawned(id);
+                WitchFamiliars.spawn(level, point, encounter.theme(), id);
+            }
+            return;
+        }
         boolean caves = AlexCavesCompat.isBarrierTheme(encounter.theme());
-        Mob boss = caves ? AlexCavesCompat.createBoss(level, encounter.theme())
-                : CataclysmCompat.createBoss(level, encounter.theme());
+        boolean cataclysm = CataclysmCompat.isBarrierTheme(encounter.theme());
+        Mob boss;
+        if (caves) {
+            boss = AlexCavesCompat.createBoss(level, encounter.theme());
+        } else if (cataclysm) {
+            boss = CataclysmCompat.createBoss(level, encounter.theme());
+        } else {
+            boss = ModEntities.GLUTTONY_WITCH.get().create(level);
+        }
         if (addEncounterBoss(level, boss, point, 180.0F, id)) {
             saved.markBossSpawned(id);
-            if (caves) AlexCavesCompat.spawnFamiliars(level, encounter.arena(), encounter.theme(), id);
-            else CataclysmCompat.activateTrialBoss(boss, encounter.theme());
+            if (caves) {
+                AlexCavesCompat.spawnFamiliars(level, encounter.arena(), encounter.theme(), id);
+            } else if (cataclysm) {
+                CataclysmCompat.activateTrialBoss(boss, encounter.theme());
+            } else {
+                WitchFamiliars.spawn(level, encounter.arena(), encounter.theme(), id);
+            }
         }
     }
 
