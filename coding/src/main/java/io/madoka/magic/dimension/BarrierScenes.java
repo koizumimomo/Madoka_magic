@@ -62,7 +62,13 @@ public final class BarrierScenes {
     public static boolean hasScene(String theme) {
         return WitchTypes.SALVATION.equals(theme) || usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
                 || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme)
-                || WitherBarrierScene.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme);
+                || WitherBarrierScene.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme)
+                || IdolBarrierScene.THEME.equals(theme);
+    }
+
+    /** 场景已实装但首领战斗尚未实装的主题：只生成场景，不创建占位首领。 */
+    public static boolean isSceneOnly(String theme) {
+        return IdolBarrierScene.THEME.equals(theme);
     }
 
     /** 踏入竞技场后才生成首领；有前厅守卫的主题会先放守卫。 */
@@ -160,6 +166,9 @@ public final class BarrierScenes {
         if (WitchTypes.SALVATION.equals(theme) && SalvationCathedral.built(level, arena)) {
             return SalvationCathedral.altar(arena);
         }
+        if (IdolBarrierScene.THEME.equals(theme) && IdolBarrierScene.built(level, arena)) {
+            return IdolBarrierScene.center(arena);
+        }
         if (WitchTypes.OPHELIA.equals(theme) && OpheliaStage.built(level, arena)) {
             return OpheliaStage.center(arena);
         }
@@ -196,6 +205,9 @@ public final class BarrierScenes {
     public static BlockPos entryPoint(ServerLevel level, String theme, BlockPos arena) {
         if (WitchTypes.SALVATION.equals(theme) && SalvationCathedral.built(level, arena)) {
             return SalvationCathedral.entry(arena);
+        }
+        if (IdolBarrierScene.THEME.equals(theme) && IdolBarrierScene.built(level, arena)) {
+            return IdolBarrierScene.entry(arena);
         }
         if (WitchTypes.OPHELIA.equals(theme) && OpheliaStage.built(level, arena)) {
             return OpheliaStage.entry(arena);
@@ -280,6 +292,10 @@ public final class BarrierScenes {
     /** 幂等构建某场遭遇的结界场景；尚未实现场景的主题直接返回。 */
     public static void apply(ServerLevel level, BlockPos anchor, String theme) {
         if (!hasScene(theme)) {
+            return;
+        }
+        if (IdolBarrierScene.THEME.equals(theme)) {
+            IdolBarrierScene.build(level, anchor);
             return;
         }
         if (WitchTypes.OPHELIA.equals(theme)) {

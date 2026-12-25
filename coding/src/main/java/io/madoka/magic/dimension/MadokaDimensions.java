@@ -30,7 +30,7 @@ public final class MadokaDimensions {
             WitchTypes.SALVATION, WitchTypes.NUTCRACKER, "candeloro", WitchTypes.MERMAID,
             WitchTypes.OPHELIA, WitchTypes.GLUTTONY);
     /** 玩家可玩角色专属、尚未加入魔女之吻藏品的魔女结界。 */
-    private static final List<String> EXTRA_BARRIERS = List.of("idol");
+    public static final List<String> EXTRA_BARRIERS = List.of("idol");
 
     private MadokaDimensions() {
     }

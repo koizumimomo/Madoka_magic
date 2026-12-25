@@ -126,6 +126,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final WitchCombat combat = new WitchCombat(this);
+    private final IdolOvationCombat ovationCombat = new IdolOvationCombat(this);
     private final WitchBossBar bossBar = new WitchBossBar();
     private WitchCast quintetCast;
 
@@ -316,7 +317,11 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
                 endCocoon();
             }
         } else if (!isNoAi()) {
-            combat.tick(level);
+            if ("idol".equals(getThemeId())) {
+                ovationCombat.tick(level);
+            } else {
+                combat.tick(level);
+            }
         }
     }
 
@@ -368,7 +373,8 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     }
 
     private boolean controlsOwnMovement() {
-        return isSalvation() || isWalpurgisNight() || getQuintetCast() != null && (isMermaid() || isOphelia() || isAtonement() || isCandeloro())
+        return isSalvation() || isWalpurgisNight() || "idol".equals(getThemeId())
+                || getQuintetCast() != null && (isMermaid() || isOphelia() || isAtonement() || isCandeloro())
                 || isAtonement() && getRainVisual() != 0;
     }
 

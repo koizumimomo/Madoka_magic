@@ -42,6 +42,7 @@ public class WitchPortalTestScreen extends Screen {
                 themes.add(theme);
             }
         }
+        themes.addAll(MadokaDimensions.EXTRA_BARRIERS);
         themes.addAll(CataclysmCompat.barrierThemes());
         themes.addAll(io.madoka.magic.compat.AlexCavesCompat.barrierThemes());
 

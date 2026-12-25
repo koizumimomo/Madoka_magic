@@ -323,6 +323,9 @@ public class WitchPortalEntity extends Entity {
         BlockPos anchor = encounter.arena();
         BarrierFloor.refreshLegacyArena(dimension, anchor, getThemeId());
         BarrierScenes.apply(dimension, anchor, getThemeId());
+        if (BarrierScenes.isSceneOnly(getThemeId())) {
+            return true;
+        }
         if (encounter.bossPending()) {
             if (CataclysmCompat.isBarrierTheme(encounter.theme())) {
                 CataclysmCompat.spawnHallGuards(dimension, anchor, encounter.theme(), id);
