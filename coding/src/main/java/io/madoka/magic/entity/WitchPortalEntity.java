@@ -7,6 +7,8 @@ import io.madoka.magic.data.MadokaSavedData;
 import io.madoka.magic.dimension.BarrierFloor;
 import io.madoka.magic.dimension.BarrierScenes;
 import io.madoka.magic.dimension.MadokaDimensions;
+import io.madoka.magic.dimension.IdolBarrierScene;
+import net.minecraft.network.chat.Component;
 import io.madoka.magic.event.PortalEvents;
 import io.madoka.magic.faction.WitchFamiliars;
 import io.madoka.magic.registry.ModEntities;
@@ -60,6 +62,7 @@ public class WitchPortalEntity extends Entity {
             SynchedEntityData.defineId(WitchPortalEntity.class, EntityDataSerializers.INT);
 
     private static final String TELEPORT_COOLDOWN = "madoka_portal_cooldown";
+    private static final String JUST_LEFT = "madoka_ovation_return";
     private static final long COOLDOWN_TICKS = 20L;
     private static final int EXIT_ARM_TICKS = 20;
     private UUID encounterId;
@@ -239,6 +242,7 @@ public class WitchPortalEntity extends Entity {
     private void tryTeleport(ServerPlayer player) {
         long now = player.serverLevel().getServer().overworld().getGameTime();
         var state = player.getPersistentData();
+        if (state.hasUUID(JUST_LEFT) && getUUID().equals(state.getUUID(JUST_LEFT))) return;
         if (now < state.getLong(TELEPORT_COOLDOWN)) {
             return;
         }
@@ -284,18 +288,19 @@ public class WitchPortalEntity extends Entity {
             BarrierScenes.apply(target, encounter.arena(), getThemeId());
         }
         BlockPos start = BarrierScenes.entryPoint(target, getThemeId(), encounter.arena());
-        player.teleportTo(target, start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D, 0.0F, 0.0F);
+        boolean concert = IdolBarrierScene.THEME.equals(getThemeId());
+        player.teleportTo(target, start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D, concert ? 180F : 0F, 0F);
         if (player.level() == target) {
             saved.recordEnter(player.getUUID(), previousDim, previousPos, encounterId);
+            if (concert) {
+                player.displayClientMessage(Component.translatable(encounter.bossPending()
+                        ? "message.madoka_magic.ovation_ticket" : "message.madoka_magic.ovation_late"), true);
+            }
         }
     }
 
     /** 出口：回主世界的存档返回点；没有记录时回退重生点 / 世界出生点。 */
     private void teleportExit(ServerPlayer player) {
-        MinecraftServer server = player.getServer();
-        if (server == null) {
-            return;
-        }
         ServerLevel source = (ServerLevel) level();
         MadokaSavedData saved = MadokaSavedData.get(source);
         MadokaSavedData.Entry entry = saved.getEnter(player.getUUID());
@@ -303,6 +308,31 @@ public class WitchPortalEntity extends Entity {
             return;
         }
 
+        if (returnToOrigin(player, entry) && (encounterId == null ? source.players().isEmpty() : !saved.hasVisitors(encounterId))) {
+            discard();
+        }
+    }
+
+    public static void leaveConcert(ServerPlayer player, MadokaSavedData.Entry entry) {
+        UUID portal = entry.getEncounter();
+        if (returnToOrigin(player, entry)) {
+            player.getPersistentData().putUUID(JUST_LEFT, portal);
+        }
+    }
+
+    // 原地返回仍在入口平面上，走出门面后才允许重新检票。
+    public static void checkReturnPosition(ServerPlayer player) {
+        var tag = player.getPersistentData();
+        if (!tag.hasUUID(JUST_LEFT)) return;
+        Entity entity = player.serverLevel().getEntity(tag.getUUID(JUST_LEFT));
+        if (!(entity instanceof WitchPortalEntity portal) || !portal.triggerVolume().intersects(player.getBoundingBox())) {
+            tag.remove(JUST_LEFT);
+        }
+    }
+
+    private static boolean returnToOrigin(ServerPlayer player, MadokaSavedData.Entry entry) {
+        ServerLevel source = player.serverLevel();
+        MinecraftServer server = source.getServer();
         Vec3 target = entry != null ? entry.getReturnPosition() : null;
         ServerLevel destination = entry != null && entry.getPrevDim() != null
                 ? server.getLevel(ResourceKey.create(Registries.DIMENSION, entry.getPrevDim())) : null;
@@ -313,19 +343,15 @@ public class WitchPortalEntity extends Entity {
         player.teleportTo(destination, target.x, target.y, target.z, player.getYRot(), player.getXRot());
         if (player.level() == destination) {
             PortalEvents.leave(source, player);
-            if (encounterId == null ? source.players().isEmpty() : !saved.hasVisitors(encounterId)) {
-                discard();
-            }
+            return true;
         }
+        return false;
     }
 
     private boolean spawnEncounter(ServerLevel dimension, MadokaSavedData.Encounter encounter, UUID id) {
         BlockPos anchor = encounter.arena();
         BarrierFloor.refreshLegacyArena(dimension, anchor, getThemeId());
         BarrierScenes.apply(dimension, anchor, getThemeId());
-        if (BarrierScenes.isSceneOnly(getThemeId())) {
-            return true;
-        }
         if (encounter.bossPending()) {
             if (CataclysmCompat.isBarrierTheme(encounter.theme())) {
                 CataclysmCompat.spawnHallGuards(dimension, anchor, encounter.theme(), id);
@@ -407,6 +433,8 @@ public class WitchPortalEntity extends Entity {
                 || !level.dimension().equals(MadokaDimensions.witchLevel(encounter.theme()))) {
             return;
         }
+        boolean concert = IdolBarrierScene.THEME.equals(encounter.theme());
+        if (concert) IdolBarrierScene.repairPassage(level, encounter.arena());
         boolean gluttony = WitchTypes.GLUTTONY.equals(encounter.theme());
         if (!gluttony && !BarrierScenes.hasDelayedWitch(encounter.theme())
                 && !CataclysmCompat.isPresent() && !AlexCavesCompat.isPresent()) {
@@ -418,9 +446,13 @@ public class WitchPortalEntity extends Entity {
         }
         level.getChunkAt(point);
         if (BarrierScenes.hasDelayedWitch(encounter.theme())) {
-            if (addEncounterBoss(level, createWitch(level, encounter), point, 180.0F, id)) {
+            if (addEncounterBoss(level, createWitch(level, encounter), point, concert ? 0F : 180F, id)) {
                 saved.markBossSpawned(id);
-                WitchFamiliars.spawn(level, point, encounter.theme(), id);
+                if (concert) {
+                    IdolBarrierScene.setGate(level, encounter.arena(), true);
+                } else {
+                    WitchFamiliars.spawn(level, point, encounter.theme(), id);
+                }
             }
             return;
         }

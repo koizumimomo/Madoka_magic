@@ -66,6 +66,10 @@ public final class WitchBossHud {
         drawBar(graphics, left, y, width, event.getBossEvent().getProgress(), style,
                 CataclysmCompat.isBarrierTheme(theme) || io.madoka.magic.compat.AlexCavesCompat.isBarrierTheme(theme) ? theme : "");
 
+        if ("idol".equals(theme)) {
+            int extra = OvationHud.draw(event, center, y + 30);
+            event.setIncrement(Math.max(event.getIncrement(), ROW_HEIGHT + extra));
+        }
         String runesKey = NAME_PREFIX + theme + ".runes";
         if (Language.getInstance().has(runesKey)) {
             var runes = Component.translatable(runesKey).withStyle(styleText -> styleText.withFont(RUNE_FONT));

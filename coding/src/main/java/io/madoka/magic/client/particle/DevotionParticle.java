@@ -149,6 +149,8 @@ public final class DevotionParticle extends TextureSheetParticle {
         register(event, ModParticles.MOURNING_FOOTPRINT.get(),
                 new Style(MourningWitchCombat.FOOTPRINT_WARNING_TICKS, 1.0F, 0, 0, Surface.GROUND), true);
         register(event, ModParticles.MOURNING_ROSE.get(), new Style(18, 0.82F), false);
+        register(event, ModParticles.DENIAL_SIGIL.get(),
+                new Style(24, 0.13F, -0.004F, 0.024F, Surface.BILLBOARD), false);
     }
 
     private static void register(RegisterParticleProvidersEvent event, SimpleParticleType type, Style style, boolean scaled) {

@@ -1,6 +1,9 @@
 {
   "kind": "butterfly",
   "matching_multiplier": 1.2,
-  "attributes": {"attack": 4, "power": 0, "armor": 0},
-  "parameters": {"echo_ratio": [0.30, 0.45, 0.60], "mark_ticks": 40}
+  "attributes": {"attack": 5, "power": 0, "armor": 0},
+  "parameters": {
+    "echo_ratio": [0.35, 0.50, 0.70], "mark_ticks": 40,
+    "splash_radius": 3, "splash_ratio": [0, 0, 0.30]
+  }
 }

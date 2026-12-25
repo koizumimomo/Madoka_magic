@@ -17,6 +17,7 @@ import io.madoka.magic.entity.FrameShardEntity;
 import io.madoka.magic.entity.NightGearEntity;
 import io.madoka.magic.entity.MermaidNoteEntity;
 import io.madoka.magic.entity.IdolNoteEntity;
+import io.madoka.magic.entity.OvationCallerEntity;
 import io.madoka.magic.entity.MourningSkullOrbitEntity;
 import io.madoka.magic.entity.CandeloroCutleryEntity;
 import io.madoka.magic.entity.DessertFamiliarEntity;
@@ -42,6 +43,22 @@ public final class ModEntities {
 
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MadokaMagic.MODID);
+
+    public static final RegistryObject<EntityType<OvationCallerEntity>> OVATION_CALLER =
+            ENTITIES.register("ovation_caller", () -> EntityType.Builder
+                    .of(OvationCallerEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 3.3F).clientTrackingRange(6).noSave().noSummon().fireImmune()
+                    .build("madoka_magic:ovation_caller"));
+
+    public static final RegistryObject<EntityType<io.madoka.magic.entity.SilverGirlEntity>> SILVER_GIRL =
+            ENTITIES.register("silver_girl", () -> EntityType.Builder
+                    .of(io.madoka.magic.entity.SilverGirlEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F,1.8F).clientTrackingRange(10).build("madoka_magic:silver_girl"));
+    public static final RegistryObject<EntityType<io.madoka.magic.entity.SilverRainEntity>> SILVER_RAIN =
+            ENTITIES.register("silver_rain", () -> EntityType.Builder
+                    .of(io.madoka.magic.entity.SilverRainEntity::new, MobCategory.MISC)
+                    .sized(0.25F,0.25F).clientTrackingRange(12).updateInterval(5).noSummon()
+                    .build("madoka_magic:silver_rain"));
 
     /** 魔女（每个主题一位，各自住在自己的维度）。 */
     public static final RegistryObject<EntityType<MadokaWitchEntity>> WITCH =
@@ -195,6 +212,11 @@ public final class ModEntities {
 
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent event) {
+        event.put(OVATION_CALLER.get(), net.minecraft.world.entity.Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 1.0D).add(Attributes.KNOCKBACK_RESISTANCE, 1.0D).build());
+        event.put(SILVER_GIRL.get(), net.minecraft.world.entity.Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH,40).add(Attributes.MOVEMENT_SPEED,0.26)
+                .add(Attributes.FOLLOW_RANGE,24).build());
         event.put(DESSERT_FAMILIAR.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 12.0D).add(Attributes.MOVEMENT_SPEED, 0.31D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D).build());

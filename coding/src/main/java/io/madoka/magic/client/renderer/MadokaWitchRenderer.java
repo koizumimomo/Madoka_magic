@@ -50,14 +50,14 @@ public class MadokaWitchRenderer extends GeoEntityRenderer<MadokaWitchEntity> {
     @Override
     public RenderType getRenderType(MadokaWitchEntity witch, ResourceLocation texture, MultiBufferSource buffers,
                                     float partialTick) {
-        return witch.isOphelia() || witch.isMermaid() || witch.isAtonement() || witch.isCandeloro() ? RenderType.entityCutoutNoCull(texture)
+        return witch.isOvation() || witch.isOphelia() || witch.isMermaid() || witch.isAtonement() || witch.isCandeloro() ? RenderType.entityCutoutNoCull(texture)
                 : super.getRenderType(witch, texture, buffers, partialTick);
     }
 
     @Override
     protected int getBlockLightLevel(MadokaWitchEntity witch, BlockPos pos) {
         int light = super.getBlockLightLevel(witch, pos);
-        if (witch.isSalvation() || witch.isMermaid() || witch.isAtonement() || witch.isWalpurgisNight() || witch.isCandeloro()) {
+        if (witch.isOvation() || witch.isSalvation() || witch.isMermaid() || witch.isAtonement() || witch.isWalpurgisNight() || witch.isCandeloro()) {
             return Math.max(8, light);
         }
         return witch.isOphelia() ? Math.max(7, light) : light;
@@ -67,7 +67,9 @@ public class MadokaWitchRenderer extends GeoEntityRenderer<MadokaWitchEntity> {
     public void renderRecursively(PoseStack pose, MadokaWitchEntity witch, GeoBone bone, RenderType type,
                                   MultiBufferSource buffers, VertexConsumer vertices, boolean rerender,
                                   float partialTick, int light, int overlay, float r, float g, float b, float alpha) {
-        int boneLight = witch.isOphelia() && "flame".equals(bone.getName()) ? LightTexture.FULL_BRIGHT : light;
+        boolean emissive = witch.isOphelia() && "flame".equals(bone.getName())
+                || witch.isOvation() && bone.getName().startsWith("shine_");
+        int boneLight = emissive ? LightTexture.FULL_BRIGHT : light;
         super.renderRecursively(pose, witch, bone, type, buffers, vertices, rerender,
                 partialTick, boneLight, overlay, r, g, b, alpha);
     }
@@ -154,7 +156,7 @@ public class MadokaWitchRenderer extends GeoEntityRenderer<MadokaWitchEntity> {
         double visualHeight = salvation ? MadokaWitchEntity.SALVATION_MODEL_HEIGHT : witch.isMermaid()
                 ? MadokaWitchEntity.MERMAID_MODEL_HEIGHT : witch.isAtonement()
                 ? MadokaWitchEntity.ATONEMENT_MODEL_HEIGHT : witch.getBbHeight();
-        double crownLift = witch.isWalpurgisNight() ? 1.2D : 0.12D;
+        double crownLift = witch.isWalpurgisNight() ? 1.2D : witch.isOvation() ? 0.68D : 0.12D;
         var center = crownBone.map(GeoBone::getLocalPosition)
                 .orElseGet(() -> new Vector3d(0.0D, visualHeight + crownLift, 0.0D));
         double ticks = witch.tickCount + (double) partialTick + witch.getId() % 180;

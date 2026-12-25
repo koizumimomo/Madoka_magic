@@ -6,6 +6,11 @@ import io.madoka.magic.config.MadokaConfig;
 import io.madoka.magic.data.MadokaSavedData;
 import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.dimension.BarrierScenes;
+import io.madoka.magic.dimension.IdolBarrierScene;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import io.madoka.magic.dimension.MadokaDimensions;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import io.madoka.magic.entity.WitchPortalEntity;
@@ -70,6 +75,7 @@ public class PortalEvents {
                 exit = exitPosition(level, run.arena());
             }
             saved.defeatEncounter(id, exit);
+            if (IdolBarrierScene.THEME.equals(theme)) IdolBarrierScene.setGate(level, run.arena(), false);
             closeEntrance(level.getServer(), saved, run.owner(), id);
             if (saved.hasVisitors(id)) {
                 var portal = WitchPortalEntity.spawn(level, WitchPortalEntity.KIND_EXIT, theme, run.owner(), exit);
@@ -139,11 +145,40 @@ public class PortalEvents {
             return;
         }
         saved.clearEnter(player.getUUID());
+        if (run != null && IdolBarrierScene.THEME.equals(run.theme()) && !run.defeated()
+                && !run.bossPending() && !saved.hasVisitors(id)) {
+            source.getEntitiesOfClass(MadokaWitchEntity.class, new AABB(run.arena()).inflate(12),
+                    witch -> witch.getPersistentData().hasUUID(WitchFamiliars.ENCOUNTER_TAG)
+                            && id.equals(witch.getPersistentData().getUUID(WitchFamiliars.ENCOUNTER_TAG)))
+                    .forEach(MadokaWitchEntity::discard);
+            saved.setBossPending(id, true);
+            IdolBarrierScene.setGate(source, run.arena(), false);
+        }
         if (run != null && run.defeated() && !saved.hasVisitors(id)) {
             saved.removeEncounter(id);
             var area = new AABB(run.exit()).inflate(4.0D);
             source.getEntitiesOfClass(WitchPortalEntity.class, area,
                     portal -> !portal.isEntrance() && id.equals(portal.getEncounterId())).forEach(WitchPortalEntity::discard);
+        }
+    }
+
+    @SubscribeEvent
+    public void onConcertGate(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
+                || player.isSpectator() || !player.isAlive()
+                || !player.level().getBlockState(event.getPos()).is(Blocks.SEA_LANTERN)
+                || !player.level().dimension().equals(MadokaDimensions.witchLevel(IdolBarrierScene.THEME))) return;
+        var saved = MadokaSavedData.get(player.serverLevel());
+        var visit = saved.getEnter(player.getUUID());
+        var run = visit == null || visit.getEncounter() == null ? null : saved.getEncounter(visit.getEncounter());
+        if (run == null || !IdolBarrierScene.THEME.equals(run.theme())
+                || !IdolBarrierScene.isLamp(run.arena(), event.getPos())) return;
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+        if (!run.bossPending() && !run.defeated() && event.getPos().getZ() == run.arena().getZ() + 25) {
+            IdolBarrierScene.admit(player, run.arena());
+        } else {
+            WitchPortalEntity.leaveConcert(player, visit);
         }
     }
 
@@ -179,6 +214,7 @@ public class PortalEvents {
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player
                 && player.isAlive() && !player.isSpectator()) {
+            WitchPortalEntity.checkReturnPosition(player);
             WitchPortalEntity.trySpawnPendingBoss(player);
         }
     }

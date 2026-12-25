@@ -59,6 +59,7 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
             case "tea_pour", "tea_chalice", "tea_pawn", "reception_cup", "reception_pour",
                     "reception_chair", "reception_gift", "reception_letter" -> 13;
             case "tide_sentinel", "king_rib", "abyss_bell", "signpost" -> 9;
+            case "memory_frame", "memory_fragment" -> 8;
             default -> 3;
         };
         return Math.max(floor, super.getBlockLightLevel(prop, pos));
@@ -98,6 +99,7 @@ public final class BarrierPropRenderer extends GeoEntityRenderer<BarrierPropEnti
     @Override
     public void render(BarrierPropEntity prop, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int light) {
+        if (io.madoka.magic.dimension.BarrierScenes.FAR_BUTTERFLY_ARCH.equals(prop.getVariant())) return;
         if (prop.getPitch() == 0.0F || prop.getVariant().equals("reception_chair")) {
             super.render(prop, yaw, partialTick, poseStack, buffers, light);
             return;

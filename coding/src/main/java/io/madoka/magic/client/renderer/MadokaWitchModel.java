@@ -16,6 +16,12 @@ import software.bernie.geckolib.model.GeoModel;
  */
 public class MadokaWitchModel extends GeoModel<MadokaWitchEntity> {
 
+    private static final ResourceLocation OVATION_MODEL = ResourceLocation.fromNamespaceAndPath(
+            MadokaMagic.MODID, "geo/ovation.geo.json");
+    private static final ResourceLocation OVATION_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+            MadokaMagic.MODID, "textures/entity/ovation.png");
+    private static final ResourceLocation OVATION_ANIMATION = ResourceLocation.fromNamespaceAndPath(
+            MadokaMagic.MODID, "animations/ovation.animation.json");
     private static final ResourceLocation MODEL_RESOURCE = ResourceLocation.fromNamespaceAndPath(
             MadokaMagic.MODID, "geo/madoka_witch.geo.json");
     private static final ResourceLocation TEXTURE_RESOURCE = ResourceLocation.fromNamespaceAndPath(
@@ -72,6 +78,7 @@ public class MadokaWitchModel extends GeoModel<MadokaWitchEntity> {
 
     @Override
     public ResourceLocation getModelResource(MadokaWitchEntity animatable) {
+        if (animatable.isOvation()) return OVATION_MODEL;
         if (animatable.isCandeloro()) {
             return CANDELORO_MODEL;
         }
@@ -98,6 +105,7 @@ public class MadokaWitchModel extends GeoModel<MadokaWitchEntity> {
 
     @Override
     public ResourceLocation getTextureResource(MadokaWitchEntity animatable) {
+        if (animatable.isOvation()) return OVATION_TEXTURE;
         if (animatable.isCandeloro()) {
             return CANDELORO_TEXTURE;
         }
@@ -124,6 +132,7 @@ public class MadokaWitchModel extends GeoModel<MadokaWitchEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(MadokaWitchEntity animatable) {
+        if (animatable.isOvation()) return OVATION_ANIMATION;
         if (animatable.isCandeloro()) {
             return CANDELORO_ANIMATION;
         }
@@ -147,6 +156,27 @@ public class MadokaWitchModel extends GeoModel<MadokaWitchEntity> {
 
     @Override
     public void setCustomAnimations(MadokaWitchEntity witch, long instanceId, AnimationState<MadokaWitchEntity> state) {
+        if (witch.isOvation()) {
+            var visual = witch.getArenaVisual();
+            boolean revealed = visual.getBoolean("Second") || witch.getHealth() <= witch.getMaxHealth() * 0.5F;
+            String beat = visual.getString("Beat");
+            float bow = 0;
+            if ("BOW".equals(beat) || "CHANGE".equals(beat)) {
+                double now = witch.level().getGameTime() + (double)state.getPartialTick();
+                bow = smooth((float) Math.min(now-visual.getLong("Since"),visual.getLong("Until")-now) / 9);
+            }
+            float angle = (visual.getBoolean("Reflected") ? 23 : 13) * bow;
+            pose("curtsy",angle,0,0);
+            pose("neck",angle*.55F,0,0);
+            pose("skirt",-angle,0,0);
+            pose("auditorium",-angle,0,0);
+            pose("bow",-angle*.45F,0,0);
+            boolean showingSeats = revealed && !(visual.getBoolean("Reflected") && "BOW".equals(beat));
+            getBone("curtain").ifPresent(bone -> bone.setHidden(showingSeats));
+            getBone("auditorium").ifPresent(bone -> bone.setHidden(!showingSeats));
+            getBone("neck").ifPresent(bone -> bone.setPosY(revealed ? -7F : 0F));
+            return;
+        }
         if (!witch.isMermaid()) {
             return;
         }

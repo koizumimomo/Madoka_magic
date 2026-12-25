@@ -1,0 +1,33 @@
+{
+  "parent": "madoka_magic:first_contract",
+  "display": {
+    "icon": {
+      "item": "madoka_magic:maple_syrup"
+    },
+    "title": {
+      "translate": "advancements.madoka_magic.buy_maple_syrup.title"
+    },
+    "description": {
+      "translate": "advancements.madoka_magic.buy_maple_syrup.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "buy_syrup": {
+      "trigger": "minecraft:villager_trade",
+      "conditions": {
+        "villager": {
+          "type": "madoka_magic:silver_girl"
+        },
+        "item": {
+          "items": [
+            "madoka_magic:maple_syrup"
+          ]
+        }
+      }
+    }
+  }
+}

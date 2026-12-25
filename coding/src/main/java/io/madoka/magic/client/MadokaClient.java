@@ -67,6 +67,8 @@ public final class MadokaClient {
         MadokaWitchRenderer.registerVisualReload(event);
         event.registerReloadListener(
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) TooltipDecorations::reload);
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+                io.madoka.magic.client.renderer.BarrierMonumentVisuals::reload);
     }
 
     /** 描边文本 tooltip（咒具/悲叹之种/魔女之吻）。 */
@@ -99,6 +101,9 @@ public final class MadokaClient {
                 io.madoka.magic.registry.ModBlockEntities.ALTAR.get(),
                 context -> new AltarBlockEntityRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.DISPLAY_RING.get(), DisplayRingRenderer::new);
+        event.registerEntityRenderer(ModEntities.OVATION_CALLER.get(), io.madoka.magic.client.renderer.OvationCallerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SILVER_GIRL.get(),io.madoka.magic.client.renderer.SilverGirlRenderer::new);
+        event.registerEntityRenderer(ModEntities.SILVER_RAIN.get(),io.madoka.magic.client.renderer.SilverRainRenderer::new);
         event.registerEntityRenderer(
                 io.madoka.magic.registry.ModEntities.WITCH.get(),
                 MadokaWitchRenderer::new);

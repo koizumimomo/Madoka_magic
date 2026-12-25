@@ -26,6 +26,11 @@ public final class OriginalCurseDefinitions {
             return values == null ? 0 : values.get(Math.min(values.size()-1,Math.max(0,rank-1)));
         }
         public double attribute(String key) { return attributes.getOrDefault(key,0.0); }
+
+        /** Older packs deferred the entire hit and had no fraction field. */
+        public double deferredFraction(int rank) {
+            return parameters.containsKey("defer_fraction") ? Math.min(1, value("defer_fraction", rank)) : 1;
+        }
     }
 
     private static volatile Map<String,Definition> definitions = Map.of();

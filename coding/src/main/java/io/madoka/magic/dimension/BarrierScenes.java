@@ -34,6 +34,7 @@ public final class BarrierScenes {
     /** 已实现场景的主题。 */
     private static final String SAMPLE_THEME = "sacrifice";
     private static final String TAKE_THEME = "take";
+    public static final String FAR_BUTTERFLY_ARCH = "far_butterfly_arch";
 
     static final int SPAWN_OFFSET = 120;
     static final int ARENA_RADIUS = 20;
@@ -62,13 +63,7 @@ public final class BarrierScenes {
     public static boolean hasScene(String theme) {
         return WitchTypes.SALVATION.equals(theme) || usesVoidRescue(theme) || AmethystCrabBarrierScene.THEME.equals(theme)
                 || WitchTypes.MERMAID.equals(theme) || hasDelayedBoss(theme)
-                || WitherBarrierScene.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme)
-                || IdolBarrierScene.THEME.equals(theme);
-    }
-
-    /** 场景已实装但首领战斗尚未实装的主题：只生成场景，不创建占位首领。 */
-    public static boolean isSceneOnly(String theme) {
-        return IdolBarrierScene.THEME.equals(theme);
+                || WitherBarrierScene.THEME.equals(theme) || GluttonyBarrierScene.THEME.equals(theme);
     }
 
     /** 踏入竞技场后才生成首领；有前厅守卫的主题会先放守卫。 */
@@ -83,11 +78,13 @@ public final class BarrierScenes {
 
     /** 本模组的入场触发型魔女，不依赖联动模组提供首领。 */
     public static boolean hasDelayedWitch(String theme) {
-        return CandeloroReception.THEME.equals(theme) || WitchTypes.OPHELIA.equals(theme);
+        return CandeloroReception.THEME.equals(theme) || WitchTypes.OPHELIA.equals(theme)
+                || IdolBarrierScene.THEME.equals(theme);
     }
 
     /** 只在玩家踏入竞技场时返回首领点，由调用方先验证遭遇的待生成标记。 */
     public static BlockPos delayedBossPoint(BlockPos arena, String theme, Vec3 player) {
+        if (IdolBarrierScene.THEME.equals(theme)) return IdolBarrierScene.trigger(arena, player);
         if (GluttonyBarrierScene.THEME.equals(theme)) return GluttonyBarrierScene.trigger(arena, player);
         if (SieglindeCourt.THEME.equals(theme)) return SieglindeCourt.trigger(arena, player);
         if (BrunhildeCaldera.THEME.equals(theme)) return BrunhildeCaldera.trigger(arena, player);
@@ -116,12 +113,12 @@ public final class BarrierScenes {
 
     /** 封闭洞穴不走悬浮场景的坠落救援。 */
     public static boolean usesVoidRescue(String theme) {
-        return SAMPLE_THEME.equals(theme) || TAKE_THEME.equals(theme);
+        return SAMPLE_THEME.equals(theme) || TAKE_THEME.equals(theme) || AtonementBarrierScene.THEME.equals(theme);
     }
 
-    /** 每次进入都要重放 apply 的主题：虚空场景重建出生台，wither 修补出生台。 */
+    /** 入场时修补出生台或旧场景的检票通道。 */
     public static boolean rebuildsOnEntry(String theme) {
-        return usesVoidRescue(theme) || WitherBarrierScene.THEME.equals(theme);
+        return usesVoidRescue(theme) || WitherBarrierScene.THEME.equals(theme) || IdolBarrierScene.THEME.equals(theme);
     }
 
     /** 检查该遭遇是否已有封闭场地；旧版还在进行的平地遭遇继续走原逻辑。 */
@@ -263,6 +260,7 @@ public final class BarrierScenes {
 
     /** 开放场景的出生平台中心，其余保持旧的竞技场北侧 16 格。 */
     public static BlockPos spawnPoint(String theme, BlockPos arena) {
+        if (AtonementBarrierScene.THEME.equals(theme)) return AtonementBarrierScene.spawnPoint(arena);
         return usesVoidRescue(theme) ? arena.offset(0, 0, -SPAWN_OFFSET) : arena.offset(0, 0, -16);
     }
 
@@ -273,6 +271,7 @@ public final class BarrierScenes {
 
     /** 坠入虚空后的传回点：出生平台表面上方。 */
     public static BlockPos rescuePoint(String theme, BlockPos arena) {
+        if (AtonementBarrierScene.THEME.equals(theme)) return AtonementBarrierScene.spawnPoint(arena).atY(AtonementSceneDefinition.get().spawnY() + 1);
         return arena.offset(0, spawnSurfaceY(theme) + 1, -SPAWN_OFFSET);
     }
 
@@ -360,6 +359,10 @@ public final class BarrierScenes {
             court.build(level, anchor);
             return;
         }
+        if (AtonementBarrierScene.THEME.equals(theme)) {
+            AtonementBarrierScene.apply(level, anchor);
+            return;
+        }
         long seed = level.getSeed() ^ level.dimension().location().hashCode() * 31L ^ 0x5A1F1CEL;
         if (AmethystCrabBarrierScene.THEME.equals(theme)) {
             AmethystCrabBarrierScene.apply(level, anchor, seed);
@@ -378,6 +381,8 @@ public final class BarrierScenes {
                     "giant_spoon", 30.0F, -8.0F, 4);
             return;
         }
+        // A single invisible origin on the route keeps distant cutouts independent of far chunk loading.
+        ensureProp(level, anchor.offset(0, 0, -SPAWN_OFFSET / 2), FAR_BUTTERFLY_ARCH, 0, 0, 1);
         BlockPos center = anchor.offset(0, 0, -SPAWN_OFFSET);
         BlockState floor = ModBlocks.BARRIER_FLOORS.get(theme).block().get().defaultBlockState();
         // 场景是否已建过：出生平台中央已是拼贴地板。判定必须在清理之前取，

@@ -83,6 +83,7 @@ public class MadokaMagic {
         // 配置文件：run\config\madoka_magic-common.toml
         context.registerConfig(ModConfig.Type.COMMON, MadokaConfig.SPEC);
         context.registerConfig(ModConfig.Type.SERVER, WitchAttributeConfig.SPEC, WitchAttributeConfig.FILE_NAME);
+        context.registerConfig(ModConfig.Type.SERVER, io.madoka.magic.config.SilverGirlConfig.SPEC, "madoka_magic-npc.toml");
 
         // 运行期的游戏逻辑
         MinecraftForge.EVENT_BUS.register(new TaintEvents());

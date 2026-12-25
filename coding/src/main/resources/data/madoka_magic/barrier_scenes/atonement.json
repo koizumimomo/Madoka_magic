@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "floor_y": 20,
+  "arena_radius": 24,
+  "spawn_offset": 64,
+  "entry_rise": 4,
+  "route_half_width": 2
+}

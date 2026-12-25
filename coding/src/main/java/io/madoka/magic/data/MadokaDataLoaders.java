@@ -24,5 +24,6 @@ public final class MadokaDataLoaders {
         event.addListener(new SpellDefinitionLoader());
         event.addListener(new CurseStackProfiles.Loader());
         event.addListener(new OriginalCurseDefinitions.Loader());
+        event.addListener(new io.madoka.magic.dimension.AtonementSceneDefinition.Loader());
     }
 }

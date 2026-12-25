@@ -25,7 +25,6 @@ public final class DisplayRingRenderer implements BlockEntityRenderer<DisplayRin
     private static final ResourceLocation METAL = ResourceLocation.fromNamespaceAndPath(
             MadokaMagic.MODID, "textures/block/display_ring_bands.png");
     private static final int SEGMENTS = 24;
-    private static final int LOOP_TICKS = 8_400;
     private static final double CENTER_Y = 1.29;
     private static final Band[] BANDS = {
             new Band(6.68F, 0.74F, 0, 22, 0, 210, 240),
@@ -68,7 +67,9 @@ public final class DisplayRingRenderer implements BlockEntityRenderer<DisplayRin
         var level = display.getLevel();
         if (level == null) return;
         var pos = display.getBlockPos();
-        double ticks = Math.floorMod(level.getGameTime() + (pos.asLong() & 255), LOOP_TICKS) + partialTick;
+        long worldTick = level.getGameTime();
+        int offset = (int) (pos.asLong() & 255);
+        double ticks = worldTick + (double) offset + partialTick;
         int ambient = LevelRenderer.getLightColor(level, pos.above());
         int bandLight = withMinimumBlockLight(ambient, 5);
         var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(METAL));
@@ -79,9 +80,11 @@ public final class DisplayRingRenderer implements BlockEntityRenderer<DisplayRin
             Band band = BANDS[i];
             pose.pushPose();
             pose.scale(2.0F, 2.0F, 2.0F);
-            pose.mulPose(Axis.YP.rotationDegrees(band.angle() + degrees(ticks, band.precessionPeriod())));
+            pose.mulPose(Axis.YP.rotationDegrees(band.angle()
+                    + DisplayRingMotion.degrees(worldTick, partialTick, offset, band.precessionPeriod())));
             pose.mulPose(Axis.ZP.rotationDegrees(band.tilt()));
-            pose.mulPose(Axis.YP.rotationDegrees(degrees(ticks, band.spinPeriod())));
+            pose.mulPose(Axis.YP.rotationDegrees(
+                    DisplayRingMotion.degrees(worldTick, partialTick, offset, band.spinPeriod())));
             rings[i].render(pose, vertices, bandLight, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
@@ -89,7 +92,7 @@ public final class DisplayRingRenderer implements BlockEntityRenderer<DisplayRin
         var stack = display.getDisplayedItem();
         if (!stack.isEmpty()) {
             pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(degrees(ticks, 200)));
+            pose.mulPose(Axis.YP.rotationDegrees(DisplayRingMotion.degrees(worldTick, partialTick, offset, 200)));
             pose.scale(0.78F, 0.78F, 0.78F);
             // GROUND translates generated item models upward. NONE keeps them on the rings' shared pivot.
             itemRenderer.renderStatic(stack, ItemDisplayContext.NONE, withMinimumBlockLight(ambient, 10),
@@ -98,10 +101,6 @@ public final class DisplayRingRenderer implements BlockEntityRenderer<DisplayRin
             DisplayRingVisuals.render(stack, pose, buffers, ticks);
         }
         pose.popPose();
-    }
-
-    private static float degrees(double ticks, int period) {
-        return (float) ((ticks % period) * 360 / period);
     }
 
     private static int withMinimumBlockLight(int light, int minimum) {

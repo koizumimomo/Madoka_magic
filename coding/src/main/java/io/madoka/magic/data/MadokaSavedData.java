@@ -195,9 +195,13 @@ public class MadokaSavedData extends SavedData {
     }
 
     public void markBossSpawned(UUID id) {
+        setBossPending(id, false);
+    }
+
+    public void setBossPending(UUID id, boolean pending) {
         Encounter old = encounters.get(id);
-        if (old != null && old.bossPending() && !old.defeated()) {
-            encounters.put(id, new Encounter(old.theme(), old.arena(), old.owner(), old.entranceDim(), null, false));
+        if (old != null && old.bossPending() != pending && !old.defeated()) {
+            encounters.put(id, new Encounter(old.theme(), old.arena(), old.owner(), old.entranceDim(), null, pending));
             setDirty();
         }
     }
@@ -243,7 +247,8 @@ public class MadokaSavedData extends SavedData {
             data.encounters.put(run.getUUID("id"), new Encounter(run.getString("theme"),
                     BlockPos.of(run.getLong("arena")), run.hasUUID("owner") ? run.getUUID("owner") : null,
                     dim, run.contains("exit", Tag.TAG_LONG) ? BlockPos.of(run.getLong("exit")) : null,
-                    run.getBoolean("bossPending")));
+                    run.getBoolean("bossPending") || ("idol".equals(run.getString("theme"))
+                            && !run.contains("bossPending") && !run.contains("exit"))));
         }
         return data;
     }
@@ -272,9 +277,8 @@ public class MadokaSavedData extends SavedData {
                 entry.putLong("exit", run.exit().asLong());
             }
             // 旧存档没有此字段，默认视为首领已生成，不能再刷一次。
-            if (run.bossPending()) {
-                entry.putBoolean("bossPending", true);
-            }
+            // 显式保存 false，区分已开演和没有首领记录的旧版偶像场。
+            entry.putBoolean("bossPending", run.bossPending());
             runs.add(entry);
         });
         tag.put("encounters", runs);

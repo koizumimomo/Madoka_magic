@@ -71,7 +71,7 @@ public class TaintEvents {
         Entity victim = event.getEntity();
 
         // 造成伤害：宝石性质的倍率
-        if (source instanceof Player attacker) {
+        if (source instanceof Player attacker && !(event.getSource() instanceof io.madoka.magic.spell.OriginalCurseEffects.ButterflySplash)) {
             PlayerMadokaData data = PlayerMadokaData.of(attacker);
             if (data.isTransformed()) {
                 event.setAmount((float) MadokaMath.outgoingDamage(attacker, event.getAmount(),

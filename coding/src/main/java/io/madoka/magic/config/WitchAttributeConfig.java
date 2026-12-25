@@ -47,6 +47,9 @@ public final class WitchAttributeConfig {
         for (String theme : MadokaDimensions.BARRIERS) {
             register(builder, theme);
         }
+        for (String theme : MadokaDimensions.EXTRA_BARRIERS) {
+            register(builder, theme);
+        }
         register(builder, WitchTypes.NIGHT);
 
         builder.comment("五档基础数值。在这里填 0 表示用内置默认值。").push("tiers");
@@ -97,6 +100,7 @@ public final class WitchAttributeConfig {
             case "sacrifice" -> "蝴蝶的魔女";
             case "take" -> "索取的魔女";
             case "atonement" -> "不幸的罪责";
+            case "idol" -> "偶像的魔女";
             case WitchTypes.WITHER -> "悼亡的魔女";
             case WitchTypes.SALVATION -> "救济的魔女";
             case WitchTypes.NUTCRACKER -> "胡桃夹子的魔女";

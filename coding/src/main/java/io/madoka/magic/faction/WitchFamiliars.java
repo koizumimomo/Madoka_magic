@@ -75,6 +75,9 @@ public final class WitchFamiliars {
         if (mob.getMobType() == MobType.UNDEAD) {
             return WitchTypes.WITHER;
         }
+        for (String theme : MadokaDimensions.EXTRA_BARRIERS) {
+            if (mob.getType().is(pool(theme))) return theme;
+        }
         for (String theme : MadokaDimensions.BARRIERS) {
             if (mob.getType().is(pool(theme))) {
                 return theme;
@@ -90,7 +93,7 @@ public final class WitchFamiliars {
         }
         String barrier = MadokaDimensions.barrierTheme(level.dimension());
         if (barrier.isEmpty()) {
-            if (AtonementMinions.isMinion(mob) || mob instanceof DessertFamiliarEntity || mob.getType() == ModEntities.BLACK_BEE.get()
+            if (mob.getType() == ModEntities.OVATION_CALLER.get() || AtonementMinions.isMinion(mob) || mob instanceof DessertFamiliarEntity || mob.getType() == ModEntities.BLACK_BEE.get()
                     || mob.getType() == ModEntities.BUTTERFLY_PRINCESS.get()) {
                 event.setCanceled(true);
             }

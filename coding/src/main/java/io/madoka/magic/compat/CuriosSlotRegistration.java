@@ -37,15 +37,15 @@ public final class CuriosSlotRegistration {
     public static Map<String, RegistryObject<Item>> registerItems(DeferredRegister<Item> items) {
         Map<String, RegistryObject<Item>> curses = new LinkedHashMap<>();
         curses.put("sacrifice", items.register("curse_weapon_sacrifice",
-                () -> new CurseWeaponItem("sacrifice", 4.0D, 0.0D, 0.0D)));
+                () -> new CurseWeaponItem("sacrifice")));
         curses.put("take", items.register("curse_weapon_take",
-                () -> new CurseWeaponItem("take", 0.0D, 0.06D, 0.0D)));
+                () -> new CurseWeaponItem("take")));
         curses.put("atonement", items.register("curse_weapon_atonement",
-                () -> new CurseWeaponItem("atonement", 0.0D, 0.0D, 3.0D)));
+                () -> new CurseWeaponItem("atonement")));
         for (String theme : WitchKissItem.THEMES) {
-            if (!theme.equals(WitchTypes.WITHER) && !curses.containsKey(theme)) {
+            if (!theme.equals(WitchTypes.WITHER) && !theme.equals("idol") && !curses.containsKey(theme)) {
                 curses.put(theme, items.register("curse_weapon_" + theme,
-                        () -> new CurseWeaponItem(theme, 0.0D, 0.0D, 0.0D)));
+                        () -> new CurseWeaponItem(theme)));
             }
         }
         return Collections.unmodifiableMap(curses);

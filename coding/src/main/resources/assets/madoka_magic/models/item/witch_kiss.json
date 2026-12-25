@@ -141,6 +141,12 @@
         "madoka_magic:kiss_seal": 23
       },
       "model": "madoka_magic:item/witch_kiss/wither"
+    },
+    {
+      "predicate": {
+        "madoka_magic:kiss_seal": 24
+      },
+      "model": "madoka_magic:item/witch_kiss/idol"
     }
   ]
 }

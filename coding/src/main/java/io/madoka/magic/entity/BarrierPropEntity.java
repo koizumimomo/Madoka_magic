@@ -91,6 +91,8 @@ public final class BarrierPropEntity extends Entity implements GeoEntity {
     @Override
     public AABB getBoundingBoxForCulling() {
         switch (getVariant()) {
+            case "memory_frame", "memory_fragment":
+                return new AABB(getX()-5, getY()-2, getZ()-5, getX()+5, getY()+7, getZ()+5);
             case "caldera_maw":
                 return new AABB(getX()-12, getY()-1, getZ()-12, getX()+12, getY()+19, getZ()+12);
             case "caldera_standard", "caldera_drum":

@@ -5,11 +5,11 @@ import io.madoka.magic.data.CurseDebtState;
 import io.madoka.magic.data.CurseStackState;
 import io.madoka.magic.data.OriginalCurseDefinitions;
 import io.madoka.magic.data.PlayerMadokaData;
+import io.madoka.magic.faction.Faction;
 import io.madoka.magic.item.CurseRelic;
 import io.madoka.magic.network.MadokaNetwork;
 import io.madoka.magic.registry.ModParticles;
 import io.madoka.magic.util.MadokaMath;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,6 +22,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -93,7 +95,8 @@ public final class OriginalCurseEffects {
     public static void damage(LivingDamageEvent event) {
         if(event.getAmount()<=0 || !Float.isFinite(event.getAmount()) || isSettlement(event.getSource()))return;
         var attacker=owner(event.getSource().getEntity());
-        if(attacker!=null && attacker!=event.getEntity() && !(event.getEntity() instanceof ArmorStand)) {
+        if(attacker!=null && attacker!=event.getEntity() && !(event.getEntity() instanceof ArmorStand)
+                && !(event.getSource() instanceof ButterflySplash)) {
             var a=active(attacker);
             if(a!=null&&a.definition().kind().equals("butterfly"))butterfly(attacker,a,event);
         }
@@ -101,10 +104,19 @@ public final class OriginalCurseEffects {
                 ||event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         var a=active(p);
         if(!debt(a))return;
+        double fraction=Math.min(1,a.definition().deferredFraction(a.rank())*a.matching());
+        float immediate=(float)(event.getAmount()*(1-fraction));
+        if (tryWard(p,a,immediate)) {
+            event.setAmount(0);
+            updateDebt(p,new ListTag());
+            return;
+        }
+        float delayed=event.getAmount()-immediate;
+        if (delayed<=0) return;
         var state=state(p);
         var entries=state.getList("debts",Tag.TAG_COMPOUND);
         long due=now(p)+Math.max(1,Math.round(a.definition().value("delay_ticks",a.rank())*a.matching()));
-        var entry=new CompoundTag();entry.putDouble("amount",event.getAmount());entry.putLong("due",due);
+        var entry=new CompoundTag();entry.putDouble("amount",delayed);entry.putLong("due",due);
         if(event.getSource().getEntity()!=null)entry.putUUID("attacker",event.getSource().getEntity().getUUID());
         if(entries.size()>=256) {
             var last=entries.getCompound(entries.size()-1);
@@ -112,7 +124,7 @@ public final class OriginalCurseEffects {
             last.putLong("due",Math.min(last.getLong("due"),due));
         } else entries.add(entry);
         state.put("debts",entries);
-        event.setAmount(0);
+        event.setAmount(immediate);
         updateDebt(p,entries);
     }
 
@@ -122,6 +134,7 @@ public final class OriginalCurseEffects {
         for(String key:java.util.Set.copyOf(root.getAllKeys()))if(root.getCompound(key).getLong("until")<=tick)root.remove(key);
         String key=p.getUUID().toString();var mark=root.getCompound(key);
         boolean burst=a.session().equals(mark.getString("session"))&&mark.getLong("until")>tick;
+        float baseDamage=event.getAmount();
         if(burst) {
             double ratio=a.definition().value("echo_ratio",a.rank())*a.matching();
             event.setAmount((float)(event.getAmount()*(1+ratio)));
@@ -132,9 +145,33 @@ public final class OriginalCurseEffects {
             root.put(key,mark);
         }
         victim.getPersistentData().put(MARKS,root);
-        p.serverLevel().sendParticles(ModParticles.Devotion.BUTTERFLY.get(),
+        p.serverLevel().sendParticles(ModParticles.Devotion.BUTTERFLY.get(PlayerMadokaData.of(p).usesDarkPalette()),
                 victim.getX(),victim.getY()+victim.getBbHeight()*.6,victim.getZ(),burst?4:1,.25,.25,.25,.02);
-        if(burst)p.serverLevel().playSound(null,victim.blockPosition(),SoundEvents.AMETHYST_BLOCK_HIT,SoundSource.PLAYERS,.5f,1.5f);
+        if (burst) {
+            p.serverLevel().playSound(null,victim.blockPosition(),SoundEvents.AMETHYST_BLOCK_HIT,SoundSource.PLAYERS,.5f,1.5f);
+            splash(p,a,victim,baseDamage);
+        }
+    }
+
+    /** Already scaled by the original hit. Keep kill credit without creating another butterfly mark. */
+    public static final class ButterflySplash extends DamageSource {
+        private ButterflySplash(ServerPlayer player) {
+            super(player.serverLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(MadokaDamage.MAGIC_BURST),player,player);
+        }
+    }
+
+    private static void splash(ServerPlayer p, Active a, LivingEntity victim, float baseDamage) {
+        double radius=a.definition().value("splash_radius",a.rank());
+        float damage=(float)(baseDamage*a.definition().value("splash_ratio",a.rank())*a.matching());
+        if (radius<=0 || damage<=0 || victim.level()!=p.level()) return;
+        var source=new ButterflySplash(p);
+        for (var target:p.serverLevel().getEntitiesOfClass(LivingEntity.class,victim.getBoundingBox().inflate(radius),
+                e -> e!=victim && e.distanceToSqr(victim)<=radius*radius && Faction.isFamiliar(e)
+                        && !p.isAlliedTo(e) && !(e instanceof OwnableEntity pet && p.getUUID().equals(pet.getOwnerUUID()))
+                        && SpellCasting.canAffect(p,e))) {
+            target.hurt(source,damage);
+        }
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -152,7 +189,9 @@ public final class OriginalCurseEffects {
             var data=PlayerMadokaData.of(p);
             data.setMana(Math.min(MadokaMath.manaMax(p),data.getMana()+Math.max(0,total-heal)
                     *a.definition().value("overflow_mana_ratio",a.rank())));data.save(p);
-            p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,p.getX(),p.getY()+1,p.getZ(),6,.4,.5,.4,.03);
+            int ticks=(int)Math.round(a.definition().value("regeneration_ticks",a.rank())*a.matching());
+            if (ticks>0) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,ticks,0));
+            p.serverLevel().sendParticles(ModParticles.Take.HONEY.get(data.usesDarkPalette()),p.getX(),p.getY()+1,p.getZ(),6,.4,.5,.4,.03);
             MadokaNetwork.syncTo(p);
         } else if(debt(a)) {
             var entries=state(p).getList("debts",Tag.TAG_COMPOUND);
@@ -192,19 +231,22 @@ public final class OriginalCurseEffects {
 
     private static void updateDebt(ServerPlayer p,ListTag entries) {CurseDebtState.setAmount(p,total(entries));}
 
-    private static void settle(ServerPlayer p,Active a,ListTag due) {
-        double amount=total(due);if(amount<=0)return;
+    private static boolean tryWard(ServerPlayer p,Active a,double amount) {
         var state=state(p);
-        if(debt(a)&&a.rank()>=Math.max(1,a.definition().value("ward_level",a.rank()))
-                &&amount>=p.getHealth()&&now(p)>=state.getLong("wardCooldown")) {
-            int duration=(int)Math.max(1,Math.round(a.definition().value("ward_ticks",a.rank())*a.matching()));
-            int cooldown=(int)Math.max(1,Math.round(a.definition().value("ward_cooldown_ticks",a.rank())));
-            state.putLong("wardUntil",now(p)+duration);state.putLong("wardCooldown",now(p)+cooldown);
-            state.putInt("wardCooldownTotal",cooldown);state.put("debts",new ListTag());
-            p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),20,.5,.7,.5,.04);
-            p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.8f,.65f);
-            MadokaNetwork.syncTo(p);return;
-        }
+        if (!debt(a) || a.rank()<Math.max(1,a.definition().value("ward_level",a.rank()))
+                || amount<p.getHealth() || now(p)<state.getLong("wardCooldown")) return false;
+        int duration=(int)Math.max(1,Math.round(a.definition().value("ward_ticks",a.rank())*a.matching()));
+        int cooldown=(int)Math.max(1,Math.round(a.definition().value("ward_cooldown_ticks",a.rank())));
+        state.putLong("wardUntil",now(p)+duration);state.putLong("wardCooldown",now(p)+cooldown);
+        state.putInt("wardCooldownTotal",cooldown);state.put("debts",new ListTag());
+        p.serverLevel().sendParticles(ModParticles.CircleStreak.ATONEMENT.get(),p.getX(),p.getY()+1,p.getZ(),20,.5,.7,.5,.04);
+        p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.8f,.65f);
+        return true;
+    }
+
+    private static void settle(ServerPlayer p,Active a,ListTag due) {
+        double amount=total(due);
+        if(amount<=0 || tryWard(p,a,amount))return;
         var sourceEntry=due.getCompound(due.size()-1);Entity attacker=null;
         if(sourceEntry.hasUUID("attacker")) {
             var uuid=sourceEntry.getUUID("attacker");attacker=p.serverLevel().getEntity(uuid);
@@ -226,6 +268,10 @@ public final class OriginalCurseEffects {
     @SubscribeEvent
     public static void clone(PlayerEvent.Clone event) {
         var old=event.getOriginal().getPersistentData().getCompound(KEY);
+        if(!event.isWasDeath()) {
+            event.getEntity().getPersistentData().put(KEY,old.copy());
+            return;
+        }
         var copied=new CompoundTag();copied.putLong("wardCooldown",old.getLong("wardCooldown"));
         copied.putInt("wardCooldownTotal",old.getInt("wardCooldownTotal"));
         event.getEntity().getPersistentData().put(KEY,copied);

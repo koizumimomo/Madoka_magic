@@ -1,0 +1,21 @@
+{
+  "far_butterfly_arch": {
+    "dimension": "madoka_magic:witch_sacrifice",
+    "view_radius": 192,
+    "fog_color": "#63505c",
+    "pieces": [
+      {
+        "texture": "madoka_magic:textures/environment/monuments/butterfly_specimen_arch.png",
+        "x": -76, "y": 4, "z": 72,
+        "width": 54, "height": 62, "yaw": 55,
+        "opacity": 0.92
+      },
+      {
+        "texture": "madoka_magic:textures/environment/monuments/butterfly_specimen_arch.png",
+        "x": 84, "y": 10, "z": 125,
+        "width": 36, "height": 41.4, "yaw": 150,
+        "opacity": 0.78
+      }
+    ]
+  }
+}

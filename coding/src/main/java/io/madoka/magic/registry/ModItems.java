@@ -9,9 +9,15 @@ import io.madoka.magic.item.CreativeTestItem;
 import io.madoka.magic.item.SoulGemItem;
 import io.madoka.magic.item.GriefSeedItem;
 import io.madoka.magic.item.IdolMicrophoneItem;
+import io.madoka.magic.item.MapleSyrupItem;
 import io.madoka.magic.item.WishMaterialItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -46,6 +52,8 @@ public final class ModItems {
     // Legacy registration keeps old inventory and chest stacks readable.
     public static final RegistryObject<Item> SOUL_GEM =
             ITEMS.register("soul_gem", () -> new SoulGemItem(new Item.Properties().stacksTo(1).fireResistant()));
+
+    public static final RegistryObject<Item> MAPLE_SYRUP = ITEMS.register("maple_syrup", MapleSyrupItem::new);
 
     public static final Map<String, RegistryObject<Item>> CONTRACTS = registerVariants("contract_",
             List.of("sacrifice", "take", "atonement", "idol"),
@@ -89,7 +97,7 @@ public final class ModItems {
                     "candeloro", "oktavia", "ophelia", "walpurgisnacht", "wither", WitchTypes.GLUTTONY,
                     "kriemhild_gretchen", "brunhilde", "sieglinde", "annegret",
                     "netherite_monstrosity", "ignis", "ender_guardian", "the_harbinger", "the_leviathan",
-                    "amethyst_crab", "ancient_remnant", "maledictus", "scylla"),
+                    "amethyst_crab", "ancient_remnant", "maledictus", "scylla", "idol"),
             theme -> new GriefSeedItem(new Item.Properties().durability(GRIEF_SEED_DURABILITY), theme));
 
     private static Map<String, RegistryObject<Item>> registerVariants(String prefix, List<String> themes,
@@ -122,6 +130,15 @@ public final class ModItems {
 
     public static final RegistryObject<Item> DISPLAY_RING = ITEMS.register("display_ring",
             () -> new BlockItem(ModBlocks.DISPLAY_RING.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> SILVER_GIRL_SPAWN_EGG = ITEMS.register("silver_girl_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.SILVER_GIRL,0xD8D6E7,0x424052,new Item.Properties()) {
+                @Override public void appendHoverText(ItemStack stack,Level level,List<Component> tooltip,TooltipFlag flag) {
+                    super.appendHoverText(stack,level,tooltip,flag);
+                    tooltip.add(Component.translatable("tooltip.madoka_magic.npc_nature",
+                            Component.translatable("nature.madoka_magic.denial")).withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            });
 
     public static final RegistryObject<Item> TEST_RELEASE_CONTRACT = ITEMS.register("test_release_contract",
             () -> new CreativeTestItem(CreativeTestItem.Action.RELEASE_CONTRACT));

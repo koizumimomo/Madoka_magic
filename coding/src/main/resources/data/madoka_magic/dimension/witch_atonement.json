@@ -5,7 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
+          "block": "minecraft:air",
           "height": 1
         },
         {

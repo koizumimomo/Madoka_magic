@@ -86,6 +86,10 @@ public final class BarrierGuardEvents {
         }
         BlockPos back = salvation ? BarrierScenes.entryPoint(player.serverLevel(), theme, arena)
                 : BarrierScenes.rescuePoint(theme, arena);
+        if (io.madoka.magic.dimension.AtonementBarrierScene.THEME.equals(theme)) {
+            back = io.madoka.magic.dimension.AtonementBarrierScene.rescuePoint(arena, player.position());
+            player.setDeltaMovement(Vec3.ZERO);
+        }
         player.teleportTo(player.serverLevel(), back.getX() + 0.5D, back.getY(), back.getZ() + 0.5D,
                 player.getYRot(), player.getXRot());
         player.fallDistance = 0.0F;

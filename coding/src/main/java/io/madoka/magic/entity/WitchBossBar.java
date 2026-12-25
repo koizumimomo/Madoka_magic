@@ -18,6 +18,8 @@ final class WitchBossBar {
     private final Set<ServerPlayer> tracking = new HashSet<>();
     private String theme = "";
 
+    java.util.UUID id() { return bar.getId(); }
+
     void track(ServerPlayer player) {
         tracking.add(player);
     }

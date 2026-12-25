@@ -70,6 +70,8 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     public static final float SALVATION_SCALE = 2.0F;
     public static final double SALVATION_MODEL_LIFT = 0.26D * SALVATION_SCALE;
     public static final float SALVATION_MODEL_HEIGHT = 5.47F * SALVATION_SCALE;
+    private static final EntityDimensions OVATION_DIMENSIONS = EntityDimensions.scalable(1.8F, 5.5F);
+    private static final EntityDimensions OVATION_CULLING = EntityDimensions.scalable(5.2F, 6.5F);
     private static final EntityDimensions SALVATION_DIMENSIONS = EntityDimensions.scalable(4.1F * SALVATION_SCALE, 4.15F * SALVATION_SCALE);
     private static final EntityDimensions SALVATION_CULLING = EntityDimensions.scalable(6.5F * SALVATION_SCALE, SALVATION_MODEL_HEIGHT);
     private static final EntityDimensions BUTTERFLY_DIMENSIONS = EntityDimensions.scalable(1.25F, 2.9F);
@@ -108,6 +110,10 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     private static final EntityDataAccessor<Float> CURSE_RADIUS =
             SynchedEntityData.defineId(MadokaWitchEntity.class, EntityDataSerializers.FLOAT);
 
+    private static final RawAnimation OVATION_IDLE = RawAnimation.begin().thenLoop("animation.ovation.idle");
+    private static final RawAnimation OVATION_OPEN = RawAnimation.begin().thenLoop("animation.ovation.open");
+    private static final RawAnimation OVATION_FOLD = RawAnimation.begin().thenLoop("animation.ovation.fold");
+    private static final RawAnimation OVATION_FRAME = RawAnimation.begin().thenLoop("animation.ovation.frame");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.madoka_witch.walk");
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.madoka_witch.idle");
     private static final RawAnimation BUTTERFLY_IDLE = RawAnimation.begin().thenLoop("animation.cio_cio_san.idle");
@@ -129,6 +135,13 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     private final IdolOvationCombat ovationCombat = new IdolOvationCombat(this);
     private final WitchBossBar bossBar = new WitchBossBar();
     private WitchCast quintetCast;
+    private boolean resolvingOvationHit;
+
+    UUID bossBarId() { return bossBar.id(); }
+
+    IdolOvationCombat ovation() {
+        return ovationCombat;
+    }
 
     private String ownerName = "";
     private UUID ownerId;
@@ -199,17 +212,17 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     @Override
     public boolean isNoGravity() {
-        return super.isNoGravity() || isTakingWitch() || isWalpurgisNight() || isSalvation();
+        return super.isNoGravity() || isOvation() || isTakingWitch() || isWalpurgisNight() || isSalvation();
     }
 
     @Override
     public boolean isPushable() {
-        return !isSalvation() && super.isPushable();
+        return !isSalvation() && !isOvation() && super.isPushable();
     }
 
     @Override
     public void knockback(double strength, double x, double z) {
-        if (!isSalvation()) super.knockback(strength, x, z);
+        if (!isSalvation() && !isOvation()) super.knockback(strength, x, z);
     }
 
     @Override
@@ -303,12 +316,13 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
             bossBar.tick(this);
         }
         if (!isAlive()) {
+            if (isOvation() && !getArenaVisual().isEmpty()) ovationCombat.stop();
             return;
         }
         if (isTakingWitch()) {
             updateTakingHover();
         }
-        if (isWalpurgisNight() || isSalvation()) {
+        if (isWalpurgisNight() || isSalvation() || isOvation()) {
             setDeltaMovement(Vec3.ZERO);
         }
         if (isPrincess()) {
@@ -317,7 +331,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
                 endCocoon();
             }
         } else if (!isNoAi()) {
-            if ("idol".equals(getThemeId())) {
+            if (isOvation()) {
                 ovationCombat.tick(level);
             } else {
                 combat.tick(level);
@@ -359,11 +373,42 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isOvation() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (ovationCombat.changing() || !ovationCombat.allowsHit(source))) return false;
         if (level() instanceof ServerLevel level && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && combat.hasShield(level)) {
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!isOvation() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            super.actuallyHurt(source,amount);
+            return;
+        }
+        resolvingOvationHit = true;
+        try {
+            super.actuallyHurt(source,amount * ovationCombat.multiplier(source));
+        } finally {
+            resolvingOvationHit = false;
+        }
+    }
+
+    @Override
+    public void setHealth(float health) {
+        // Clamp the final loss after Forge modifiers, armour and absorption, never a load or attribute update.
+        super.setHealth(resolvingOvationHit ? ovationCombat.limitHit(health) : health);
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        // Chunk tracking walks the section directly. Never remove siblings during chunk unload.
+        if (!level().isClientSide && isOvation() && getRemovalReason() != null && getRemovalReason().shouldDestroy()) {
+            ovationCombat.stop();
+        }
+        super.onRemovedFromWorld();
     }
 
     @Override
@@ -373,9 +418,13 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     }
 
     private boolean controlsOwnMovement() {
-        return isSalvation() || isWalpurgisNight() || "idol".equals(getThemeId())
+        return isSalvation() || isWalpurgisNight() || isOvation()
                 || getQuintetCast() != null && (isMermaid() || isOphelia() || isAtonement() || isCandeloro())
                 || isAtonement() && getRainVisual() != 0;
+    }
+
+    public boolean isOvation() {
+        return "idol".equals(getThemeId()) && !isPrincess();
     }
 
     public boolean isSalvation() {
@@ -412,6 +461,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
+        if (isOvation()) return OVATION_DIMENSIONS;
         if (isOphelia()) {
             return OPHELIA_DIMENSIONS;
         }
@@ -438,6 +488,7 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
 
     @Override
     public AABB getBoundingBoxForCulling() {
+        if (isOvation()) return OVATION_CULLING.makeBoundingBox(position());
         if (isOphelia()) {
             return OPHELIA_CULLING.makeBoundingBox(position());
         }
@@ -650,7 +701,8 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
         }
         if (!isPrincess()) {
             var state = new CompoundTag();
-            combat.save(state);
+            if (isOvation()) ovationCombat.save(state);
+            else combat.save(state);
             tag.put("WitchCombat", state);
         }
     }
@@ -670,7 +722,8 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
             setNoAi(true);
             entityData.set(COCOONED, true);
         } else if (!isPrincess()) {
-            combat.load(tag.getCompound("WitchCombat"));
+            if (isOvation()) ovationCombat.load(tag.getCompound("WitchCombat"));
+            else combat.load(tag.getCompound("WitchCombat"));
         }
     }
 
@@ -682,6 +735,14 @@ public class MadokaWitchEntity extends Monster implements GeoEntity, RangedAttac
     }
 
     private PlayState animPredicate(AnimationState<MadokaWitchEntity> state) {
+        if (isOvation()) {
+            return state.setAndContinue(switch (getArenaVisual().getString("Ovation")) {
+                case "frame" -> OVATION_FRAME;
+                case "fold" -> OVATION_FOLD;
+                case "open" -> OVATION_OPEN;
+                default -> OVATION_IDLE;
+            });
+        }
         if (isSalvation()) {
             return PlayState.STOP;
         }

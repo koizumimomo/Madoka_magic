@@ -22,6 +22,12 @@
         "to": "madoka_magic:witch_atonement"
       }
     },
+    "enter_idol": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "madoka_magic:witch_idol"
+      }
+    },
     "enter_candeloro": {
       "trigger": "minecraft:changed_dimension",
       "conditions": {
@@ -152,6 +158,7 @@
   "requirements": [
     [
       "enter_atonement",
+      "enter_idol",
       "enter_candeloro",
       "enter_gluttony",
       "enter_homulilly",

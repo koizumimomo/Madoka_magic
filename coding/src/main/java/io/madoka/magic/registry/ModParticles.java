@@ -15,6 +15,8 @@ public final class ModParticles {
             "mourning_footprint", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> MOURNING_ROSE = TYPES.register(
             "mourning_rose", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> DENIAL_SIGIL = TYPES.register(
+            "denial_sigil", () -> new SimpleParticleType(false));
 
     private ModParticles() {
     }

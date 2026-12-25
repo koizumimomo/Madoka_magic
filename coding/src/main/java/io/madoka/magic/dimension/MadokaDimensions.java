@@ -29,7 +29,7 @@ public final class MadokaDimensions {
     public static final List<String> BARRIERS = List.of("sacrifice", "take", "atonement", WitchTypes.WITHER,
             WitchTypes.SALVATION, WitchTypes.NUTCRACKER, "candeloro", WitchTypes.MERMAID,
             WitchTypes.OPHELIA, WitchTypes.GLUTTONY);
-    /** 玩家可玩角色专属、尚未加入魔女之吻藏品的魔女结界。 */
+    /** 玩家可玩角色专属的额外结界，不参与常规自然生成。 */
     public static final List<String> EXTRA_BARRIERS = List.of("idol");
 
     private MadokaDimensions() {

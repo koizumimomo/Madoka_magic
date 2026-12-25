@@ -92,6 +92,10 @@ public final class WitchArenaVisuals {
             if (visual.isEmpty()) {
                 continue;
             }
+            if (witch.isOvation()) {
+                OvationVisuals.draw(witch, pose, buffers.getBuffer(LAYER), eye, now + event.getPartialTick());
+                continue;
+            }
             Vec3 center = Vec3.atBottomCenterOf(BlockPos.of(visual.getLong("Center")));
             int flash = now < visual.getLong("FlashUntil") ? visual.getInt("Flash") : 0;
             int color = "take".equals(witch.getThemeId()) ? 0xfa6a9b : 0xffcb53;
