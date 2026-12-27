@@ -1,8 +1,14 @@
 # 北小艾（拒否）NPC
 
-2026-11-25。制作人正式命名为「北小艾」，魔法少女性质为「拒否」。模型来自工作区 `model/silver_oc/actions`。首件商品为枫糖浆。生成方式（2026-12-25 定，待实装）：原版各类村庄各生成 1 只，野外也可低权重随机刷新。
+2026-11-25。制作人正式命名为「北小艾」，魔法少女性质为「拒否」。模型来自工作区 `model/silver_oc/actions`。首件商品为枫糖浆。
 
 实体、刷怪蛋、模型和配置的内部标识继续使用 `silver_girl`，保证此前召唤的 NPC 和存档可直接沿用。中文显示名为「北小艾」，英文为 Bei Xiaoai，刷怪蛋说明保留性质。
+
+## 生成
+
+- 2026-12-25 实装。原版各类村庄各生成 1 只：区块加载时检查 `StructureTags.VILLAGE` 的村庄起始区块，下一个服务端 tick 在已加载村庄内取出现最多的地面高度、靠近村庄中心的平地生成，并把村庄起始区块记入主世界存档 `data/madoka_magic_silver_villages.dat`，重进不重复。`silver_girl.village_spawn` 可关闭。
+- 野外按低概率刷新：每 `wild_spawn_interval`（默认 200）tick 每名玩家按 `wild_spawn_chance`（默认 0.01）掷点，在距玩家 `wild_min_distance`–`wild_max_distance`（默认 24–48 格）内的已加载区块找地面生成；避开村庄；`wild_nearby_radius`（默认 96 格）内达到 `wild_nearby_max`（默认 1）只后暂停。受 `doMobSpawning` 影响。
+- 配置均在 `serverconfig/madoka_magic-npc.toml` 的 `silver_girl.*`；实现见 `event/SilverGirlSpawnEvents.java`。
 
 ## 行为
 
