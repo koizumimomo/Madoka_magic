@@ -80,7 +80,10 @@ public final class AlexCavesSpawnEvents {
             return;
         }
         String theme = themeAt(level, player.blockPosition());
-        if (!theme.isEmpty()) {
+        if (theme.isEmpty()) return;
+        var data = io.madoka.magic.data.PlayerMadokaData.of(player);
+        int weight = data.witchStage().portalWeight(theme);
+        if (weight > 0 && level.random.nextInt(10) < weight) {
             PortalEvents.openNearbyEntrance(level, player, theme);
         }
     }

@@ -1,0 +1,11 @@
+{
+  "kind": "dueling_ribbon",
+  "matching_multiplier": 1.2,
+  "attributes": { "attack": 5 },
+  "parameters": {
+    "window_ticks": 60,
+    "damage_bonus": [0.30, 0.45, 0.60],
+    "cooldown_ratio": [0, 0, 0.20],
+    "cooldown_cap_ticks": 40
+  }
+}

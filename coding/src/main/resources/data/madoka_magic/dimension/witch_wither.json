@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:polished_blackstone",
-          "height": 2
-        },
-        {
-          "block": "madoka_magic:barrier_floor_wither",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

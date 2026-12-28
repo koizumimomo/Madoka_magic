@@ -82,7 +82,7 @@ coding/
 │  ├─ entity/                   魔女、使魔、首领战斗与结界入口
 │  ├─ event/                    污染、变身、伤害、传送、事件监听
 │  ├─ item/                     契约、悲叹之种、魔女之吻、咒具、武器
-│  ├─ network/                  协议 26 的网络消息
+│  ├─ network/                  协议 28 的网络消息
 │  ├─ registry/                 物品/方块/实体/粒子/声音/属性注册
 │  ├─ ritual/                   祭坛配方
 │  ├─ space/                    灵魂宝石空间（晶匣）
@@ -106,6 +106,6 @@ coding/
 ## 7. 编码与资源约定
 
 - `gradle.properties` 中中文使用 `\uXXXX` 转义；`build.gradle` 已为 `processResources` 指定 UTF-8。
-- 网络协议变更时递增 `MadokaNetwork.PROTOCOL`（当前 `26`），客户端服务端需同版本。
+- 网络协议变更时递增 `MadokaNetwork.PROTOCOL`（当前 `28`），客户端服务端需同版本。
 - 像素画、粒子、图标、符文优先使用 PixelFX（`tools/*.mjs`）；中文资源保持 UTF-8。
 - 不自动提交构建产物、`.tmp/`、`.pixelfx-tool/`、测试截图与临时脚本。

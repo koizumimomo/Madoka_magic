@@ -86,6 +86,14 @@
       "required": false
     },
     {
+      "id": "madoka_magic:curse_weapon_idol",
+      "required": false
+    },
+    {
+      "id": "madoka_magic:curse_weapon_wither",
+      "required": false
+    },
+    {
       "id": "madoka_magic:curse_weapon_gluttony",
       "required": false
     }

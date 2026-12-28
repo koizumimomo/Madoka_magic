@@ -65,10 +65,12 @@ public final class ThornTracker {
         final UUID casterId;
         long nextTick;
         final long endTick;
+        final SpellCasting.Cast cast;
 
-        Entry(LivingEntity target, UUID casterId, long startTick) {
+        Entry(LivingEntity target, ServerPlayer caster, long startTick) {
             this.target = target;
-            this.casterId = casterId;
+            this.casterId = caster.getUUID();
+            this.cast = SpellCasting.executing(caster);
             this.nextTick = startTick + TICK_INTERVAL;
             this.endTick = startTick + DURATION_TICKS;
         }
@@ -102,7 +104,7 @@ public final class ThornTracker {
             if (count >= MAX_TARGETS) {
                 break;
             }
-            ENTRIES.computeIfAbsent(level, key -> new HashMap<>()).put(mob, new Entry(mob, caster.getUUID(), gameTime));
+            ENTRIES.computeIfAbsent(level, key -> new HashMap<>()).put(mob, new Entry(mob, caster, gameTime));
             boolean interrupted = false;
             if (mob instanceof MadokaWitchEntity witch && witch.combat().interruptWindup(level)) {
                 witch.markAssistedBy(caster);
@@ -168,7 +170,7 @@ public final class ThornTracker {
             boolean previous = internalDamage;
             internalDamage = true;
             try {
-                target.hurt(MadokaDamage.magicBurst(caster), damage);
+                target.hurt(MadokaDamage.magicBurst(caster, entry.cast), damage);
             } finally {
                 internalDamage = previous;
             }

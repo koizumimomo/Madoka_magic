@@ -2,7 +2,13 @@ package io.madoka.magic.block;
 
 import io.madoka.magic.data.MagicalGirl;
 import io.madoka.magic.data.MagicalGirlRegistry;
+import io.madoka.magic.data.PlayerMadokaData;
+import io.madoka.magic.entity.WitchStage;
 import io.madoka.magic.item.ContractItem;
+import io.madoka.magic.item.GriefSeedItem;
+import io.madoka.magic.item.WitchKissItem;
+import io.madoka.magic.network.MadokaNetwork;
+import io.madoka.magic.network.StagePrompt;
 import io.madoka.magic.item.RitualItemAppearance;
 import io.madoka.magic.item.WishMaterialItem;
 import io.madoka.magic.network.RitualCraftFx;
@@ -20,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,19 +43,23 @@ import net.minecraftforge.registries.ForgeRegistries;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 契约祭坛的方块实体。
  *
- * <p>四个材料槽。用手持催化材料右击，触发匹配的仪式。</p>
+ * <p>九个材料槽。用手持催化材料右击，触发匹配的仪式。</p>
  */
 public class AltarBlockEntity extends BlockEntity {
     enum RitualResult { SUCCESS, NO_RECIPE, NOT_A_CATALYST, INSUFFICIENT_HEALTH }
 
     /** 材料槽数量。 */
-    public static final int SLOT_COUNT = 4;
+    public static final int SLOT_COUNT = 9;
+    private static final int[] SLOTS = java.util.stream.IntStream.range(0, SLOT_COUNT).toArray();
 
-    private static final int[] SLOTS = {0, 1, 2, 3};
+    // 仅服务端临时持有；更换材料、卸载书桌或完成一次应答即失效。
+    private record Pending(UUID player, UUID token, InteractionHand hand, WitchStage stage, long expires) {}
+    private Pending pending;
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -58,6 +69,7 @@ public class AltarBlockEntity extends BlockEntity {
 
         @Override
         public void onContentsChanged(int slot) {
+            pending = null;
             setChanged();
         }
     };
@@ -95,7 +107,11 @@ public class AltarBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        items.deserializeNBT(tag.getCompound("Items"));
+        // ItemStackHandler 会按存档的 Size 重建列表，旧四槽数据必须先扩容。
+        var saved = tag.getCompound("Items").copy();
+        saved.putInt("Size", SLOT_COUNT);
+        items.deserializeNBT(saved);
+        pending = null;
     }
 
     /** 进区块/登录时发给客户端的完整数据（悬浮材料渲染要用）。 */
@@ -180,6 +196,72 @@ public class AltarBlockEntity extends BlockEntity {
             }
         }
         return count;
+    }
+
+    /** 仅在桌上有魔女之吻时接管紫水晶；其余情况仍交给普通仪式配方。 */
+    boolean offerStage(ServerPlayer player, InteractionHand hand) {
+        if (!player.getItemInHand(hand).is(Items.AMETHYST_SHARD)
+                || java.util.Arrays.stream(getMaterials()).noneMatch(s -> s.getItem() instanceof WitchKissItem)) {
+            return false;
+        }
+        var data = PlayerMadokaData.of(player);
+        var stage = data.witchStage();
+        Component error = stageError(data);
+        if (error != null) {
+            player.displayClientMessage(error, false);
+            return true;
+        }
+        pending = new Pending(player.getUUID(), UUID.randomUUID(), hand, stage, player.level().getGameTime() + 600);
+        new StagePrompt(worldPosition, pending.token(), stage.next()).send(player);
+        return true;
+    }
+
+    @Nullable
+    private Component stageError(PlayerMadokaData data) {
+        if (!data.isContracted()) return Component.translatable("message.madoka_magic.stage.contract");
+        WitchStage stage = data.witchStage();
+        if (stage == WitchStage.FINALE) return Component.translatable("message.madoka_magic.stage.final");
+        var missing = new ArrayList<>(stage.themes());
+        for (ItemStack stack : getMaterials()) {
+            if (stack.isEmpty()) continue;
+            if (!(stack.getItem() instanceof WitchKissItem) || stack.getCount() != 1
+                    || !missing.remove(WitchKissItem.getThemeId(stack))) {
+                return Component.translatable("message.madoka_magic.stage.invalid", stage.label());
+            }
+        }
+        if (missing.isEmpty()) return null;
+        var names = Component.empty();
+        for (int i = 0; i < missing.size(); i++) {
+            if (i > 0) names.append(" / ");
+            names.append(GriefSeedItem.witchName(missing.get(i)));
+        }
+        return Component.translatable("message.madoka_magic.stage.missing", stage.label(), names);
+    }
+
+    public boolean answerStage(ServerPlayer player, UUID token, boolean accepted) {
+        var request = pending;
+        if (request == null || !request.player().equals(player.getUUID()) || !request.token().equals(token)) return false;
+        pending = null;
+        if (!accepted) return true;
+        var data = PlayerMadokaData.of(player);
+        var held = player.getItemInHand(request.hand());
+        if (player.level() != level || !player.isAlive() || player.isSpectator() || level.getGameTime() > request.expires()
+                || !held.is(Items.AMETHYST_SHARD) || data.witchStage() != request.stage() || stageError(data) != null) {
+            return false;
+        }
+        held.shrink(1);
+        data.advanceWitchStage();
+        data.save(player);
+        // 首杀纪念品不是消耗品：原样归还，背包已满则在玩家身边掉落。
+        for (int slot : SLOTS) {
+            ItemStack kiss = items.extractItem(slot, 1, false);
+            if (!kiss.isEmpty()) giveResult(player.serverLevel(), player, worldPosition, kiss);
+        }
+        setChangedAndSync();
+        playRitualEffects(player.serverLevel(), worldPosition, null);
+        MadokaNetwork.syncTo(player);
+        player.displayClientMessage(Component.translatable("message.madoka_magic.stage.unlocked", data.witchStage().label()), false);
+        return true;
     }
 
     /**

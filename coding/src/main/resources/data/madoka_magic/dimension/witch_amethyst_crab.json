@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:calcite",
-          "height": 2
-        },
-        {
-          "block": "minecraft:amethyst_block",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

@@ -102,6 +102,8 @@ public final class MadokaClient {
                 context -> new AltarBlockEntityRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.DISPLAY_RING.get(), DisplayRingRenderer::new);
         event.registerEntityRenderer(ModEntities.OVATION_CALLER.get(), io.madoka.magic.client.renderer.OvationCallerRenderer::new);
+        event.registerEntityRenderer(ModEntities.PARADE_SOLDIER.get(),
+                net.minecraft.client.renderer.entity.ArmorStandRenderer::new);
         event.registerEntityRenderer(ModEntities.SILVER_GIRL.get(),io.madoka.magic.client.renderer.SilverGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.SILVER_RAIN.get(),io.madoka.magic.client.renderer.SilverRainRenderer::new);
         event.registerEntityRenderer(

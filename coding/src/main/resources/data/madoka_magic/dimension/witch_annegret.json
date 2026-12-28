@@ -5,12 +5,8 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
+          "block": "minecraft:air",
           "height": 1
-        },
-        {
-          "block": "minecraft:pink_terracotta",
-          "height": 3
         }
       ],
       "biome": "madoka_magic:witch_barrier",

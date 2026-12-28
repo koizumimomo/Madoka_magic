@@ -1,0 +1,15 @@
+{
+  "kind": "parade_soldier",
+  "matching_multiplier": 1.2,
+  "attributes": { "power": 0.06, "armor": 2 },
+  "parameters": {
+    "lifetime_ticks": [200, 280, 280],
+    "max_soldiers": [2, 3, 4],
+    "hit_damage": [3, 3.9, 3.9],
+    "search_radius": 8,
+    "attack_interval_ticks": 20,
+    "damage_reduction": [0, 0, 0.10],
+    "blast_radius": [0, 0, 3],
+    "blast_damage": [0, 0, 6]
+  }
+}

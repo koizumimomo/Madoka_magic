@@ -5,16 +5,8 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:prismarine",
-          "height": 1
-        },
-        {
           "block": "minecraft:water",
-          "height": 2
+          "height": 4
         }
       ],
       "biome": "madoka_magic:witch_barrier",

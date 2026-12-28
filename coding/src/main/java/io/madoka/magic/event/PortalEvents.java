@@ -246,12 +246,22 @@ public class PortalEvents {
             if (hasLivingEntrance(overworld, player.getUUID())) {
                 continue;
             }
-            var themes = MadokaDimensions.NATURAL_BARRIERS;
-            var available = themes.stream().filter(theme -> !data.isWitchPortalCooling(theme)).toList();
-            if (available.isEmpty()) {
-                available = themes;
+            var stage = data.witchStage();
+            var unlocked = MadokaDimensions.NATURAL_BARRIERS.stream()
+                    .filter(theme -> stage.portalWeight(theme) > 0).toList();
+            var available = unlocked.stream().filter(theme -> !data.isWitchPortalCooling(theme)).toList();
+            // 全部冷却时只放宽冷却，不放宽阶段限制。
+            if (available.isEmpty()) available = unlocked;
+            int total = available.stream().mapToInt(stage::portalWeight).sum();
+            if (total == 0) continue;
+            int roll = overworld.random.nextInt(total);
+            for (String theme : available) {
+                roll -= stage.portalWeight(theme);
+                if (roll < 0) {
+                    spawnEntrance(overworld, player, theme);
+                    break;
+                }
             }
-            spawnEntrance(overworld, player, available.get(overworld.random.nextInt(available.size())));
         }
     }
 

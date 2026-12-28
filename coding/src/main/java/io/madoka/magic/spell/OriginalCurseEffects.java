@@ -50,14 +50,14 @@ public final class OriginalCurseEffects {
             ResourceLocation.fromNamespaceAndPath(MadokaMagic.MODID,"curse_debt"));
 
     private OriginalCurseEffects() {}
-    private record Active(String theme, ItemStack stack, int rank, double matching,
-                          String session, OriginalCurseDefinitions.Definition definition) {}
+    record Active(String theme, ItemStack stack, int rank, double matching,
+                  String session, OriginalCurseDefinitions.Definition definition) {}
 
     private static CompoundTag state(ServerPlayer player) {
         var root=player.getPersistentData(); var state=root.getCompound(KEY); root.put(KEY,state); return state;
     }
 
-    private static Active active(ServerPlayer player) {
+    static Active active(ServerPlayer player) {
         var state=state(player);
         var item=player.isAlive()&&!player.isSpectator()&&PlayerMadokaData.of(player).isTransformed()
                 ?CurseStackState.equipped(player):ItemStack.EMPTY;

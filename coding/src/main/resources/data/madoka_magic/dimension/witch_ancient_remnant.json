@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:sandstone",
-          "height": 2
-        },
-        {
-          "block": "minecraft:cut_sandstone",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

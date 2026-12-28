@@ -11,7 +11,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * 献身系 · 花期（核心机制）。
@@ -57,6 +59,8 @@ public final class BlossomState {
     private static final UUID WEAKEN_MANA_UUID =
             UUID.fromString("b1f2c3d4-0003-4a5b-8c9d-0e1f2a3b4c5d");
 
+    private static final Map<ServerPlayer, SpellCasting.Cast> CASTS = new WeakHashMap<>();
+
     private BlossomState() {
     }
 
@@ -71,6 +75,9 @@ public final class BlossomState {
         if (data.getBlossomPhase() != PlayerMadokaData.BlossomPhase.NONE) {
             return false;
         }
+        var cast = SpellCasting.executing(player);
+        if (cast == null) CASTS.remove(player);
+        else CASTS.put(player, cast);
         data.setBlossomPhase(PlayerMadokaData.BlossomPhase.BLOOM);
         data.setBlossomStartTick(player.level().getGameTime());
         data.save(player);
@@ -79,6 +86,7 @@ public final class BlossomState {
 
     /** 结束花期（死亡时调用）。 */
     public static void stop(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) CASTS.remove(serverPlayer);
         PlayerMadokaData data = PlayerMadokaData.of(player);
         data.setBlossomPhase(PlayerMadokaData.BlossomPhase.NONE);
         data.setBlossomStartTick(-1L);
@@ -111,6 +119,7 @@ public final class BlossomState {
     private static void tickBloom(ServerPlayer player, PlayerMadokaData data, long gameTime) {
         // 脱战判定：5 秒内没挨打 → 绽放结束（未花落，无惩罚）
         if (!data.isInCombat(gameTime)) {
+            CASTS.remove(player);
             data.setBlossomPhase(PlayerMadokaData.BlossomPhase.NONE);
             data.setBlossomStartTick(-1L);
             data.save(player);
@@ -153,7 +162,7 @@ public final class BlossomState {
     /** 进入花落。 */
     private static void enterFall(ServerPlayer player, PlayerMadokaData data) {
         // 花落爆炸要在切到 FALL / 属性下降之前结算，享受当前绽放加成。
-        MadokaSpellEffects.flowerFallExplosion(player);
+        MadokaSpellEffects.flowerFallExplosion(player, CASTS.remove(player));
         data.setBlossomPhase(PlayerMadokaData.BlossomPhase.FALL);
         data.setWeakened(true);
         data.save(player);

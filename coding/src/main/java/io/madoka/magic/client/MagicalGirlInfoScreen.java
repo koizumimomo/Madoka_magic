@@ -2,6 +2,11 @@ package io.madoka.magic.client;
 
 import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.item.GriefSeedItem;
+import io.madoka.magic.entity.WitchStage;
+import io.madoka.magic.network.StagePrompt;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -31,6 +36,21 @@ public final class MagicalGirlInfoScreen extends Screen {
         super(Component.translatable(ClientMadokaState.isWitchPath()
                 ? "screen.madoka_magic.info.title.witch" : "screen.madoka_magic.info.title"));
         this.parent = parent;
+    }
+
+    public static void confirmStage(StagePrompt prompt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) {
+            prompt.respond(false);
+            return;
+        }
+        mc.setScreen(new ConfirmScreen(accepted -> {
+            prompt.respond(accepted);
+            mc.setScreen(null);
+        }, Component.translatable("screen.madoka_magic.stage.confirm", prompt.next().label()),
+                Component.translatable("screen.madoka_magic.stage.cost"),
+                Component.translatable("screen.madoka_magic.stage.advance"),
+                Component.translatable("gui.cancel")));
     }
 
     static Button inventoryTab(AbstractContainerScreen<?> inventory) {
@@ -100,10 +120,27 @@ public final class MagicalGirlInfoScreen extends Screen {
         renderBackground(graphics);
         graphics.fill(left, top, right, bottom, 0xF21B1724);
         graphics.fill(divider, top + 27, divider + 1, bottom - 32, 0xFF4B4259);
-        graphics.drawCenteredString(font, title, width / 2, top + 9, 0xFFFFFF);
+        WitchStage stage = ClientMadokaState.getWitchStage();
+        Component heading = title.copy().append("  ·  ").append(stage.label().copy().withStyle(ChatFormatting.GOLD));
+        graphics.drawCenteredString(font, heading, width / 2, top + 9, 0xFFFFFF);
         renderSoulGem(graphics);
         renderStatistics(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (mouseX >= left && mouseX < right && mouseY >= top && mouseY < top + 24) {
+            var lines = new java.util.ArrayList<Component>();
+            lines.add(Component.translatable("screen.madoka_magic.stage.checklist", stage.label()).withStyle(ChatFormatting.GOLD));
+            var defeated = ClientMadokaState.getDefeatedWitches();
+            for (String theme : stage.themes()) {
+                boolean done = defeated.contains(theme);
+                lines.add(Component.literal(done ? "✓ " : "· ").append(GriefSeedItem.witchName(theme))
+                        .withStyle(done ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            }
+            if (stage != WitchStage.FINALE) {
+                lines.add(Component.translatable("screen.madoka_magic.stage.hint"));
+                lines.add(Component.translatable("screen.madoka_magic.stage.material"));
+            }
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        }
     }
 
     /** 魔女没有天赋树可点，入口在这里拦下来并给出提示。 */
@@ -171,7 +208,10 @@ public final class MagicalGirlInfoScreen extends Screen {
         scroll = Mth.clamp(scroll, 0, maxScroll());
         graphics.enableScissor(divider + PADDING, listTop, right - PADDING, listBottom);
         for (int i = scroll, line = listTop + 2; i < defeated.size() && line < listBottom; i++, line += ROW_HEIGHT) {
-            graphics.drawString(font, GriefSeedItem.witchName(defeated.get(i)), divider + PADDING, line, 0xDDD2E5);
+            String theme = defeated.get(i);
+            var name = Component.empty().append(WitchStage.forTheme(theme).prefix().copy().withStyle(ChatFormatting.GOLD))
+                    .append("  ").append(GriefSeedItem.witchName(theme));
+            graphics.drawString(font, name, divider + PADDING, line, 0xDDD2E5);
         }
         graphics.disableScissor();
         int maxScroll = maxScroll();

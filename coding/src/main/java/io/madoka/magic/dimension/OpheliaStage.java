@@ -1,6 +1,7 @@
 package io.madoka.magic.dimension;
 
 import io.madoka.magic.dimension.RelicCourt.Mason;
+import io.madoka.magic.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -63,7 +64,7 @@ final class OpheliaStage {
             if (r >= 8 && r < 9) tile = WOOD;
             if (r >= 17.5 && r < 18.5) tile = BRASS;
             if (edge >= 21) tile = WOOD;
-            if (edge == 23) continue; // 留一道原有的武旦拼贴地板
+            if (edge == 23) tile = ModBlocks.BARRIER_FLOORS.get("ophelia").block().get();
             if (edge == 24) tile = BRASS;
             if (z < -18 && w <= 5) tile = runner(w, z);
             if (w % 10 == 5 && d % 10 == 5 || w == 0 && d == 0) tile = LAMP;

@@ -47,6 +47,7 @@ public record ProgressionState(CompoundTag state) {
         tag.put("nodes", nodes);
         var cooldowns = SpellCasting.cooldownSnapshot(player);
         io.madoka.magic.spell.OriginalCurseEffects.addCooldowns(player,cooldowns);
+        io.madoka.magic.spell.MidgameCurseEffects.addCooldowns(player, cooldowns);
         tag.put("cooldowns",cooldowns);
         tag.put("curseStacks", io.madoka.magic.data.CurseStackState.snapshot(player));
         tag.put("curseDebt", io.madoka.magic.data.CurseDebtState.snapshot(player));

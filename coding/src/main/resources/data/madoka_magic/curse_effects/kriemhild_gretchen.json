@@ -1,0 +1,13 @@
+{
+  "kind": "salvation_ring",
+  "matching_multiplier": 1.2,
+  "attributes": { "power": 0.08 },
+  "parameters": {
+    "missing_health_step": 0.10,
+    "power_per_step": [0.03, 0.04, 0.04],
+    "ward_threshold": 0.25,
+    "ward_duration_ticks": 100,
+    "ward_cooldown_ticks": [2400, 1800, 1200],
+    "ward_damage_bonus": [0, 0, 0.20]
+  }
+}

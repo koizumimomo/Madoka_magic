@@ -59,6 +59,20 @@ public final class ModItems {
             List.of("sacrifice", "take", "atonement", "idol"),
             theme -> new ContractItem(new Item.Properties().stacksTo(1), theme));
 
+    /** 彩蛋：用枫糖浆在书桌换来的装饰性契约，致敬《憧憬成为魔法少女》的「魔法枫糖」，不能缔结。 */
+    public static final RegistryObject<Item> CONTRACT_MAGIA_BAISER = ITEMS.register("contract_magia_baiser",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+                    super.appendHoverText(stack, level, tooltip, flag);
+                    tooltip.add(Component.translatable("lore.madoka_magic.contract.magia_baiser.first")
+                            .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                    tooltip.add(Component.translatable("lore.madoka_magic.contract.magia_baiser.second")
+                            .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                    tooltip.add(Component.translatable("tooltip.madoka_magic.contract.magia_baiser.egg")
+                            .withStyle(ChatFormatting.DARK_AQUA));
+                }
+            });
+
     /** Curios 是可选前置：没装就跳过咒具注册，避免 ICurioItem 类加载失败。 */
     private static final boolean CURIOS_LOADED = net.minecraftforge.fml.ModList.get().isLoaded("curios");
 

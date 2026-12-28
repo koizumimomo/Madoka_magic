@@ -209,6 +209,18 @@ public class WitchPortalEntity extends Entity {
         if (!isEntrance() && tickCount < EXIT_ARM_TICKS) {
             return;
         }
+        if (isEntrance() && tickCount % 10 == 1) {
+            WitchStage stage = WitchStage.forTheme(getThemeId());
+            if (stage.ordinal() > WitchStage.CONTRACT.ordinal()) {
+                for (ServerPlayer visitor : level().getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(6),
+                        p -> p.isAlive() && !p.isSpectator() && distanceToSqr(p) <= 36)) {
+                    if (io.madoka.magic.data.PlayerMadokaData.of(visitor).witchStage().ordinal() < stage.ordinal()) {
+                        visitor.displayClientMessage(Component.translatable("message.madoka_magic.stage.danger",
+                                stage.label()).withStyle(net.minecraft.ChatFormatting.GOLD), true);
+                    }
+                }
+            }
+        }
         if (this.tickCount % 5 == 0) {
             AABB trigger = triggerVolume();
             List<ServerPlayer> players = level().getEntitiesOfClass(ServerPlayer.class,

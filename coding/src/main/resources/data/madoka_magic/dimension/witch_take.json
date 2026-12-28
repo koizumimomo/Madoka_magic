@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:polished_andesite",
-          "height": 2
-        },
-        {
-          "block": "madoka_magic:barrier_floor_take",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

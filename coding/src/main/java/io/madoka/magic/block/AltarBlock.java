@@ -118,6 +118,9 @@ public class AltarBlock extends BaseEntityBlock {
             }
             return InteractionResult.CONSUME;
         }
+        if (player instanceof net.minecraft.server.level.ServerPlayer visitor && altar.offerStage(visitor, hand)) {
+            return InteractionResult.CONSUME;
+        }
         var result = altar.performRitual(serverLevel, pos, player, held);
         if (result != AltarBlockEntity.RitualResult.NOT_A_CATALYST) {
             if (result == AltarBlockEntity.RitualResult.NO_RECIPE) {
@@ -135,6 +138,18 @@ public class AltarBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof AltarBlockEntity altar) {
+            var items = altar.getItems();
+            for (int slot = 0; slot < items.getSlots(); slot++) {
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(),
+                        items.extractItem(slot, Integer.MAX_VALUE, false));
+            }
+        }
+        super.onRemove(state, level, pos, next, moving);
     }
 
     @Override

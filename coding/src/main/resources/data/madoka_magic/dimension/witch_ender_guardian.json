@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:end_stone",
-          "height": 2
-        },
-        {
-          "block": "minecraft:end_stone_bricks",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

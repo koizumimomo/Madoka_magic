@@ -2,6 +2,7 @@ package io.madoka.magic.item;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import io.madoka.magic.data.OriginalCurseDefinitions;
 import io.madoka.magic.registry.MadokaAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -50,7 +51,7 @@ public final class CurseWeaponItem extends Item implements ICurioItem, CurseReli
     @Override
     public void curioTick(SlotContext slot, ItemStack stack) {
         if (!(slot.entity() instanceof Player player) || player.level().isClientSide) return;
-        var definition = io.madoka.magic.data.OriginalCurseDefinitions.get(theme);
+        var definition = OriginalCurseDefinitions.get(theme);
         if (definition == null) {
             stack.removeTagKey(ATTRIBUTE_SNAPSHOT);
             return;
@@ -74,8 +75,8 @@ public final class CurseWeaponItem extends Item implements ICurioItem, CurseReli
         // 创造物品栏构建搜索索引等场景 entity 为 null，按客户端处理。
         var entity = slot.entity();
         boolean clientSide = entity == null || entity.level().isClientSide;
-        var profile = clientSide ? io.madoka.magic.data.OriginalCurseDefinitions.client(theme)
-                : io.madoka.magic.data.OriginalCurseDefinitions.get(theme);
+        var profile = clientSide ? OriginalCurseDefinitions.client(theme)
+                : OriginalCurseDefinitions.get(theme);
         double effectiveAttack = profile == null ? 0 : profile.attribute("attack");
         double effectiveArmor = profile == null ? 0 : profile.attribute("armor");
         double effectivePower = profile == null ? 0 : profile.attribute("power");
@@ -112,18 +113,25 @@ public final class CurseWeaponItem extends Item implements ICurioItem, CurseReli
         int rank = CurseRelic.level(stack);
         tooltip.add(Component.translatable("tooltip.madoka_magic.curse.level", rank)
                 .withStyle(ChatFormatting.GOLD));
-        var definition = level != null && !level.isClientSide ? io.madoka.magic.data.OriginalCurseDefinitions.get(theme)
-                : io.madoka.magic.data.OriginalCurseDefinitions.client(theme);
-        if (definition != null) {
+        var definition = level != null && !level.isClientSide ? OriginalCurseDefinitions.get(theme)
+                : OriginalCurseDefinitions.client(theme);
+        if (definition != null && definition.kind().equals("omen")) {
+            tooltip.add(Component.translatable("tooltip.madoka_magic.curse.effect.omen").withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("tooltip.madoka_magic.curse.omen_chain")
+                    .withStyle(rank >= 3 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.madoka_magic.curse.upgrade").withStyle(ChatFormatting.BLUE));
+        } else if (definition != null) {
             Component effect = switch (definition.kind()) {
                 case "butterfly" -> Component.translatable("tooltip.madoka_magic.curse.effect.butterfly",
                         number(definition.value("mark_ticks",rank)/20),number(definition.value("echo_ratio",rank)*100));
                 case "honey" -> Component.translatable("tooltip.madoka_magic.curse.effect.honey",
                         number(definition.value("heal_fraction",rank)*100));
-                default -> Component.translatable("tooltip.madoka_magic.curse.effect.debt",
+                case "debt" -> Component.translatable("tooltip.madoka_magic.curse.effect.debt",
                         number(definition.deferredFraction(rank)*100),number(definition.value("delay_ticks",rank)/20));
+                default -> null;
             };
-            tooltip.add(effect.copy().withStyle(ChatFormatting.AQUA));
+            if (effect != null) tooltip.add(effect.copy().withStyle(ChatFormatting.AQUA));
+            else appendMidgame(tooltip, definition, rank);
             if (definition.value("splash_ratio",rank)>0) tooltip.add(Component.translatable("tooltip.madoka_magic.curse.splash",
                     number(definition.value("splash_radius",rank)),number(definition.value("splash_ratio",rank)*100))
                     .withStyle(ChatFormatting.AQUA));
@@ -148,6 +156,61 @@ public final class CurseWeaponItem extends Item implements ICurioItem, CurseReli
             tooltip.add(Component.translatable("tooltip.madoka_magic.curse.upgrade")
                     .withStyle(ChatFormatting.BLUE));
         }
+    }
+
+    private static void appendMidgame(List<Component> tooltip, OriginalCurseDefinitions.Definition def, int rank) {
+        java.util.function.ToDoubleFunction<String> value = key -> def.value(key, rank);
+        switch (def.kind()) {
+            case "tea_party" -> {
+                line(tooltip, "effect.tea_party", number(value.applyAsDouble("still_ticks") / 20),
+                        number(value.applyAsDouble("health_per_second") * 100), number(value.applyAsDouble("mana_per_second") * 100));
+                if (value.applyAsDouble("hit_interrupts") > 0) line(tooltip, "tea_interrupt");
+                else line(tooltip, "tea_guard", number(value.applyAsDouble("damage_reduction") * 100));
+            }
+            case "tidal_conch" -> {
+                line(tooltip, "effect.tidal_conch", number(value.applyAsDouble("speed_bonus") * 100),
+                        number(value.applyAsDouble("splash_bonus") * 100), number(value.applyAsDouble("slow_ticks") / 20));
+                if (value.applyAsDouble("land_multiplier") < 1) {
+                    line(tooltip, "tide_land", number(value.applyAsDouble("land_multiplier") * 100));
+                }
+                if (value.applyAsDouble("drown_immunity") > 0) line(tooltip, "tide_breath");
+                if (value.applyAsDouble("water_damage_bonus") > 0) {
+                    line(tooltip, "tide_water", number(value.applyAsDouble("water_damage_bonus") * 100),
+                            number(value.applyAsDouble("water_slow_ticks") / 20));
+                }
+            }
+            case "dueling_ribbon" -> {
+                line(tooltip, "effect.dueling_ribbon", number(value.applyAsDouble("window_ticks") / 20),
+                        number(value.applyAsDouble("damage_bonus") * 100));
+                if (value.applyAsDouble("cooldown_ratio") > 0) {
+                    line(tooltip, "ribbon_cooldown", number(value.applyAsDouble("cooldown_ratio") * 100),
+                            number(value.applyAsDouble("cooldown_cap_ticks") / 20));
+                }
+            }
+            case "parade_soldier" -> {
+                line(tooltip, "effect.parade_soldier", number(value.applyAsDouble("lifetime_ticks") / 20),
+                        number(value.applyAsDouble("max_soldiers")));
+                if (value.applyAsDouble("damage_reduction") > 0) {
+                    line(tooltip, "parade_guard", number(value.applyAsDouble("damage_reduction") * 100));
+                }
+                if (value.applyAsDouble("blast_radius") > 0) {
+                    line(tooltip, "parade_blast", number(value.applyAsDouble("blast_radius")));
+                }
+            }
+            case "salvation_ring" -> {
+                line(tooltip, "effect.salvation_ring", number(value.applyAsDouble("missing_health_step") * 100),
+                        number(value.applyAsDouble("power_per_step") * 100));
+                line(tooltip, "salvation_shield", number(value.applyAsDouble("ward_threshold") * 100),
+                        number(value.applyAsDouble("ward_duration_ticks") / 20), number(value.applyAsDouble("ward_cooldown_ticks") / 20));
+                if (value.applyAsDouble("ward_damage_bonus") > 0) {
+                    line(tooltip, "salvation_damage", number(value.applyAsDouble("ward_damage_bonus") * 100));
+                }
+            }
+        }
+    }
+
+    private static void line(List<Component> tooltip, String key, Object... values) {
+        tooltip.add(Component.translatable("tooltip.madoka_magic.curse." + key, values).withStyle(ChatFormatting.AQUA));
     }
 
     private static String number(double value) {

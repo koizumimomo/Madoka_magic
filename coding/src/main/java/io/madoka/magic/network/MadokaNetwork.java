@@ -3,6 +3,7 @@ package io.madoka.magic.network;
 import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.data.PlayerTransformation;
+import io.madoka.magic.entity.WitchStage;
 import io.madoka.magic.event.ContractWeaponEvents;
 import io.madoka.magic.registry.MadokaAttributes;
 import io.madoka.magic.spell.SpellPreview;
@@ -40,7 +41,7 @@ public final class MadokaNetwork {
      * <p>消息或实体同步格式变更时递增：客户端/服务端版本不一致时 Forge 会直接拒绝连接，
      * 比"字段错位读出乱数据"安全。</p>
      */
-    private static final String PROTOCOL = "26";
+    private static final String PROTOCOL = "28";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(MadokaMagic.MODID, "main"),
@@ -95,6 +96,8 @@ public final class MadokaNetwork {
                 IdolCheer::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, IdolWaveFx.class, IdolWaveFx::encode, IdolWaveFx::decode,
                 IdolWaveFx::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        SalvationWardFx.register(CHANNEL, id++);
+        StagePrompt.register(CHANNEL, id);
     }
 
     /** 服务端 → 客户端：华彩乐章每一波的旋转音波方块提示。 */
@@ -275,7 +278,7 @@ public final class MadokaNetwork {
                 guiltTotal,
                 attributeValue(player, MadokaAttributes.MAGIC_MANA.get()),
                 MadokaMath.progression(player),
-                data.getDefeatedWitches());
+                data.getDefeatedWitches(), data.witchStage());
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer), packet);
         ProgressionState.send(serverPlayer);
         if (data.isTransformed() && "idol".equals(data.getThemeId())) {
@@ -322,6 +325,7 @@ public final class MadokaNetwork {
         /** 当前路线的成长值，魔法少女为纯度，魔女为绝望。 */
         public final double purity;
         public final List<String> defeatedWitches;
+        public final WitchStage witchStage;
 
         public SyncState(float taint, int level, String themeId, boolean contracted, boolean transformed,
                          boolean witchPath, boolean everContracted,
@@ -329,7 +333,8 @@ public final class MadokaNetwork {
                          double mana, float witchDir, float witchDist, double causality, double power,
                          int blossomPhase, float blossomBonus, int obsessionStacks,
                          float guiltTotal,
-                         double maxMana, double purity, List<String> defeatedWitches) {
+                         double maxMana, double purity, List<String> defeatedWitches, WitchStage witchStage) {
+            this.witchStage = witchStage;
             this.taint = taint;
             this.level = level;
             this.themeId = themeId;
@@ -380,6 +385,7 @@ public final class MadokaNetwork {
             buf.writeDouble(msg.maxMana);
             buf.writeDouble(msg.purity);
             buf.writeCollection(msg.defeatedWitches, FriendlyByteBuf::writeUtf);
+            buf.writeEnum(msg.witchStage);
         }
 
         public static SyncState decode(FriendlyByteBuf buf) {
@@ -402,7 +408,8 @@ public final class MadokaNetwork {
                     buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readDouble(), buf.readDouble(),
                     buf.readVarInt(), buf.readFloat(), buf.readVarInt(),
                     buf.readFloat(),
-                    buf.readDouble(), buf.readDouble(), buf.readList(FriendlyByteBuf::readUtf));
+                    buf.readDouble(), buf.readDouble(), buf.readList(FriendlyByteBuf::readUtf),
+                    buf.readEnum(WitchStage.class));
         }
 
         public static void handle(SyncState msg, Supplier<NetworkEvent.Context> ctx) {

@@ -192,7 +192,9 @@ public final class IdolBgmController {
             this.looping = true;
             this.relative = true;
             this.attenuation = SoundInstance.Attenuation.NONE;
-            this.volume = 0.0F;
+            // 首次播放时音量为 0 会被 SoundEngine 当作“音量零”直接跳过且不再重试，因此从一级淡入起步。
+            this.fade = FADE_STEP;
+            this.volume = baseVolume * fade;
             this.pitch = 1.0F;
             this.x = 0.0D;
             this.y = 0.0D;

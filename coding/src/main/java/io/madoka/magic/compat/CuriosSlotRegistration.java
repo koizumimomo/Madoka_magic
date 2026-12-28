@@ -1,7 +1,6 @@
 package io.madoka.magic.compat;
 
 import io.madoka.magic.MadokaMagic;
-import io.madoka.magic.entity.WitchTypes;
 import io.madoka.magic.item.CurseWeaponItem;
 import io.madoka.magic.item.WitchKissItem;
 import net.minecraft.resources.ResourceLocation;
@@ -43,7 +42,7 @@ public final class CuriosSlotRegistration {
         curses.put("atonement", items.register("curse_weapon_atonement",
                 () -> new CurseWeaponItem("atonement")));
         for (String theme : WitchKissItem.THEMES) {
-            if (!theme.equals(WitchTypes.WITHER) && !theme.equals("idol") && !curses.containsKey(theme)) {
+            if (!curses.containsKey(theme)) {
                 curses.put(theme, items.register("curse_weapon_" + theme,
                         () -> new CurseWeaponItem(theme)));
             }

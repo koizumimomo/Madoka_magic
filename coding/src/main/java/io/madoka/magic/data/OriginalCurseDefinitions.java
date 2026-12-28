@@ -43,7 +43,10 @@ public final class OriginalCurseDefinitions {
 
     private static Definition parse(JsonObject json) {
         String kind = GsonHelper.getAsString(json,"kind");
-        if (!List.of("butterfly","honey","debt").contains(kind)) throw new IllegalArgumentException("Unknown curse effect kind");
+        if (!List.of("butterfly", "honey", "debt", "omen", "tea_party", "tidal_conch",
+                "dueling_ribbon", "parade_soldier", "salvation_ring").contains(kind)) {
+            throw new IllegalArgumentException("Unknown curse effect kind " + kind);
+        }
         double matching = GsonHelper.getAsDouble(json,"matching_multiplier",1.2);
         if (!Double.isFinite(matching) || matching < 0 || matching > 10) throw new IllegalArgumentException("Invalid matching bonus");
         var params = new HashMap<String,List<Double>>();

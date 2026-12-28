@@ -23,7 +23,9 @@ import io.madoka.magic.entity.CandeloroCutleryEntity;
 import io.madoka.magic.entity.DessertFamiliarEntity;
 import io.madoka.magic.entity.ChocolateBlockEntity;
 import io.madoka.magic.entity.FrostingChessboardEntity;
+import io.madoka.magic.entity.ParadeSoldierEntity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -182,6 +184,12 @@ public final class ModEntities {
                     .of(AtonementMinions.MourningSkeleton::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.99F).clientTrackingRange(8).noSummon().build("madoka_magic:mourning_skeleton"));
 
+    public static final RegistryObject<EntityType<ParadeSoldierEntity>> PARADE_SOLDIER =
+            ENTITIES.register("parade_soldier", () -> EntityType.Builder
+                    .<ParadeSoldierEntity>of(ParadeSoldierEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 1.975F).clientTrackingRange(8).updateInterval(2).noSave().noSummon().fireImmune()
+                    .build("madoka_magic:parade_soldier"));
+
     /** 半魔女化身（玩家污染值 > 60 时释放的协助者）。 */
     public static final RegistryObject<EntityType<HalfWitchEntity>> HALF_WITCH =
             ENTITIES.register("half_witch", () -> EntityType.Builder
@@ -220,6 +228,7 @@ public final class ModEntities {
         event.put(DESSERT_FAMILIAR.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 12.0D).add(Attributes.MOVEMENT_SPEED, 0.31D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D).build());
+        event.put(PARADE_SOLDIER.get(), LivingEntity.createLivingAttributes().build());
         event.put(MOURNING_ZOMBIE.get(), Zombie.createAttributes().build());
         event.put(MOURNING_SKELETON.get(), Skeleton.createAttributes().build());
         event.put(GLUTTONY_WITCH.get(), Monster.createMonsterAttributes()

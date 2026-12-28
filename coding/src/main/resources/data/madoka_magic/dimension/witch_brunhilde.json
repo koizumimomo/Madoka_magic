@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:red_sandstone",
-          "height": 2
-        },
-        {
-          "block": "minecraft:mossy_stone_bricks",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

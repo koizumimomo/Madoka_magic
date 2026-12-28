@@ -22,8 +22,27 @@ public final class MadokaDamage {
     }
 
     public static DamageSource magicBurst(ServerPlayer caster) {
+        return magicBurst(caster, SpellCasting.executing(caster));
+    }
+
+    static DamageSource magicBurst(ServerPlayer caster, SpellCasting.Cast cast) {
         var type = caster.serverLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(MAGIC_BURST);
-        return new DamageSource(type, caster, caster);
+        return cast == null ? new DamageSource(type, caster, caster) : new SpellHit(type, caster, cast);
+    }
+
+    static void discountSpell(DamageSource source, ServerPlayer caster, double ratio, int cap) {
+        if (source instanceof SpellHit hit && hit.getEntity() == caster) {
+            SpellCasting.discount(caster, hit.cast, ratio, cap);
+        }
+    }
+
+    private static final class SpellHit extends DamageSource {
+        final SpellCasting.Cast cast;
+
+        SpellHit(net.minecraft.core.Holder<DamageType> type, ServerPlayer caster, SpellCasting.Cast cast) {
+            super(type, caster, caster);
+            this.cast = cast;
+        }
     }
 }

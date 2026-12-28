@@ -1,7 +1,7 @@
 package io.madoka.magic.event;
 
 import io.madoka.magic.MadokaMagic;
-import io.madoka.magic.config.MadokaConfig;
+import io.madoka.magic.data.PlayerMadokaData;
 import io.madoka.magic.entity.MadokaWitchEntity;
 import io.madoka.magic.entity.WitchTypes;
 import io.madoka.magic.faction.FamiliarVisibility;
@@ -131,26 +131,17 @@ public final class WalpurgisStorm {
         state.weather = null;
         state.announced = false;
         state.missingTicks = 0;
-        state.spawnInterval = MadokaConfig.NIGHT_SPAWN_INTERVAL.get();
-        state.nextSpawn = now + state.spawnInterval;
+        state.nextSpawn = now + SPAWN_RETRY;
         state.setDirty();
     }
 
     private static void tickNaturalSpawn(ServerLevel level, State state, long now) {
-        int interval = MadokaConfig.NIGHT_SPAWN_INTERVAL.get();
-        if (state.spawnInterval != interval) {
-            state.spawnInterval = interval;
-            state.nextSpawn = now + interval;
-            state.setDirty();
-        }
-        if (interval == 0) {
-            return;
-        }
         if (now < state.nextSpawn || level.getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         var targets = level.players().stream().filter(player -> player.isAlive() && !player.isSpectator()
-                && !player.getAbilities().invulnerable && FamiliarVisibility.canWitchTarget(player)).toList();
+                && !player.getAbilities().invulnerable && FamiliarVisibility.canWitchTarget(player)
+                && PlayerMadokaData.of(player).awaitsFinale()).toList();
         if (targets.isEmpty()) {
             return;
         }
@@ -235,13 +226,12 @@ public final class WalpurgisStorm {
         private Weather weather;
         private boolean announced;
         private int missingTicks;
-        private int spawnInterval;
+        // 仅用于找不到落点或遭遇结束后的短暂退避，不再读取旧存档的周期倒计时。
         private long nextSpawn;
 
         static State load(CompoundTag tag) {
             var state = new State();
-            state.spawnInterval = tag.getInt("SpawnInterval");
-            state.nextSpawn = tag.getLong("NextSpawn");
+            state.nextSpawn = tag.getLong("RetryAt");
             if (tag.hasUUID("Boss")) {
                 state.boss = tag.getUUID("Boss");
                 state.position = BlockPos.of(tag.getLong("Position"));
@@ -254,8 +244,7 @@ public final class WalpurgisStorm {
 
         @Override
         public CompoundTag save(CompoundTag tag) {
-            tag.putLong("NextSpawn", nextSpawn);
-            tag.putInt("SpawnInterval", spawnInterval);
+            tag.putLong("RetryAt", nextSpawn);
             if (boss != null) {
                 tag.putUUID("Boss", boss);
                 tag.putLong("Position", position.asLong());

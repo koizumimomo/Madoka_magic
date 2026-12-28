@@ -41,6 +41,7 @@ public final class HoneySwarm {
         final UUID owner;
         final long end;
         final int slot;
+        SpellCasting.Cast cast;
         LivingEntity target;
         long nextSting;
 
@@ -78,6 +79,8 @@ public final class HoneySwarm {
             tag.putInt(SLOT, existing + i);
             bee.setPos(orbit(caster, now, existing + i));
             if (level.addFreshEntity(bee)) {
+                Flight flight = SWARMS.getOrDefault(level, Map.of()).get(bee);
+                if (flight != null) flight.cast = SpellCasting.executing(caster);
                 TakeVisuals.burst(level, bee.position(), 4, 0.15D, dark);
                 spawned++;
             }
@@ -157,7 +160,7 @@ public final class HoneySwarm {
         if (target != null && offset.lengthSqr() <= 0.82D * 0.82D && now >= flight.nextSting
                 && bee.hasLineOfSight(target)) {
             float damage = (float) MadokaMath.finalDamage(owner, spell.parameter("sting_damage"));
-            if (target.hurt(MadokaDamage.magicBurst(owner), damage)) {
+            if (target.hurt(MadokaDamage.magicBurst(owner, flight.cast), damage)) {
                 // 蜂群只负责黏住目标，不把目标推出控制区。
                 Vec3 motion = target.getDeltaMovement();
                 target.setDeltaMovement(0.0D, motion.y, 0.0D);

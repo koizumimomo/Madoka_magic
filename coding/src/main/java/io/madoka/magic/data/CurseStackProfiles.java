@@ -25,9 +25,15 @@ public final class CurseStackProfiles {
     }
 
     public record Profile(String nameKey, List<Integer> thresholds, double strikeDamage,
-                          double levelMultiplier, double matchingMultiplier) {
+                          double levelMultiplier, double matchingMultiplier, double chainRadius,
+                          int chainMaxTargets, double chainDamagePerStack) {
         public int threshold(int level) {
             return thresholds.get(net.minecraft.util.Mth.clamp(level, 1, thresholds.size()) - 1);
+        }
+
+        public double damage(int level, int stacks) {
+            double damage = strikeDamage * Math.pow(levelMultiplier, level - 1);
+            return level >= 3 ? damage * (1 + chainDamagePerStack * stacks) : damage;
         }
     }
 
@@ -48,14 +54,20 @@ public final class CurseStackProfiles {
                     double damage = GsonHelper.getAsDouble(json, "strike_damage");
                     double scale = GsonHelper.getAsDouble(json, "level_multiplier", 1.3);
                     double matching = GsonHelper.getAsDouble(json, "matching_multiplier", 1.2);
+                    double radius = GsonHelper.getAsDouble(json, "chain_radius", 0);
+                    int maxTargets = GsonHelper.getAsInt(json, "chain_max_targets", 1);
+                    double perStack = GsonHelper.getAsDouble(json, "chain_damage_per_stack", 0);
                     if (thresholds.size() != 3 || thresholds.stream().anyMatch(n -> n < 1 || n > 8)
                             || !Double.isFinite(damage) || damage < 0 || damage > 1000
                             || !Double.isFinite(scale) || scale < 0 || scale > 10
-                            || !Double.isFinite(matching) || matching < 0 || matching > 10) {
+                            || !Double.isFinite(matching) || matching < 0 || matching > 10
+                            || !Double.isFinite(radius) || radius < 0 || radius > 16
+                            || maxTargets < 1 || maxTargets > 16
+                            || !Double.isFinite(perStack) || perStack < 0 || perStack > 1) {
                         throw new IllegalArgumentException("Invalid curse stack profile");
                     }
                     loaded.put(id.getPath(), new Profile(GsonHelper.getAsString(json, "name_key"),
-                            thresholds, damage, scale, matching));
+                            thresholds, damage, scale, matching, radius, maxTargets, perStack));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Could not load curse stack profile {}", id, error);
                 }

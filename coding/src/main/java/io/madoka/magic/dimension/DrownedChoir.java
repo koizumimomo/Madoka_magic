@@ -101,6 +101,9 @@ final class DrownedChoir {
             }
             for (int z : new int[]{-57, -39}) {
                 int u = s*(z == -57 ? 14 : 17);
+                // 侧塔原本立在整片海床上；现在只有眼状海床，给它们各补一块礁石。
+                m.box(u-4, u+4, 13, 14, z-4, z+4, DARK);
+                m.box(u-2, u+2, 11, 12, z-2, z+2, Blocks.DEEPSLATE_TILES);
                 tower(m, u, z, z == -57 ? 51 : 42);
                 m.prop(u, z == -57 ? 52 : 43, z, "abyss_bell", 90*s);
             }

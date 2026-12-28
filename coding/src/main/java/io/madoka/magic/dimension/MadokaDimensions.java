@@ -21,16 +21,16 @@ import java.util.List;
  * <p>维度 key 规则：{@code madoka_magic:witch_<themeId>}。</p>
  */
 public final class MadokaDimensions {
-    /** Only witches with implemented encounters can be rolled for a natural entrance. */
-    public static final List<String> NATURAL_BARRIERS = List.of(WitchTypes.WITHER,
-            WitchTypes.SALVATION, WitchTypes.NUTCRACKER, WitchTypes.MERMAID, WitchTypes.OPHELIA, WitchTypes.GLUTTONY,
-            "candeloro");
     /** Existing and manually entered barriers also need dimension and exit handling. */
     public static final List<String> BARRIERS = List.of("sacrifice", "take", "atonement", WitchTypes.WITHER,
             WitchTypes.SALVATION, WitchTypes.NUTCRACKER, "candeloro", WitchTypes.MERMAID,
             WitchTypes.OPHELIA, WitchTypes.GLUTTONY);
-    /** 玩家可玩角色专属的额外结界，不参与常规自然生成。 */
+    /** 独立保留额外结界，避免改变旧魔女之吻的模型序号。 */
     public static final List<String> EXTRA_BARRIERS = List.of("idol");
+    /** 只收录已安装的联动；个人阶段和冷却在抽取时过滤。 */
+    public static final List<String> NATURAL_BARRIERS = java.util.stream.Stream.of(BARRIERS, EXTRA_BARRIERS,
+            io.madoka.magic.compat.AlexCavesCompat.barrierThemes(), CataclysmCompat.barrierThemes())
+            .flatMap(List::stream).toList();
 
     private MadokaDimensions() {
     }

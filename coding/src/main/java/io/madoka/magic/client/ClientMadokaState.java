@@ -1,5 +1,6 @@
 package io.madoka.magic.client;
 
+import io.madoka.magic.entity.WitchStage;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +23,9 @@ public final class ClientMadokaState {
     private static boolean pendingWitchChoice;
     private static final List<String> unlockedSpells = new ArrayList<>();
     private static List<String> defeatedWitches = List.of();
+    private static WitchStage witchStage = WitchStage.CONTRACT;
+
+    public static WitchStage getWitchStage() { return witchStage; }
     private static double mana;
     /** 魔力上限（属性 MAGIC_MANA）。 */
     private static double maxMana;
@@ -59,6 +63,7 @@ public final class ClientMadokaState {
         unlockedSpells.clear();
         unlockedSpells.addAll(packet.spells);
         defeatedWitches = packet.defeatedWitches;
+        witchStage = packet.witchStage;
         mana = packet.mana;
         maxMana = packet.maxMana;
         progression = packet.purity;
@@ -196,6 +201,7 @@ public final class ClientMadokaState {
         pendingWitchChoice = false;
         unlockedSpells.clear();
         defeatedWitches = List.of();
+        witchStage = WitchStage.CONTRACT;
         mana = 0.0D;
         maxMana = 0.0D;
         progression = 0.0D;

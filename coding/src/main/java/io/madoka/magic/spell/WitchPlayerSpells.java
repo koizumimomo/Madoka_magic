@@ -20,7 +20,8 @@ import java.util.WeakHashMap;
 public final class WitchPlayerSpells {
     private static final Map<ServerPlayer, Rain> RAIN = new WeakHashMap<>();
 
-    private record Rain(ServerLevel level, Vec3 center, SpellDefinition spell, long nextPulse, int pulses) {}
+    private record Rain(ServerLevel level, Vec3 center, SpellDefinition spell, SpellCasting.Cast cast,
+                        long nextPulse, int pulses) {}
 
     private WitchPlayerSpells() {}
 
@@ -117,7 +118,8 @@ public final class WitchPlayerSpells {
 
     private static int startRain(ServerPlayer caster, SpellDefinition spell) {
         var level = caster.serverLevel();
-        RAIN.put(caster, new Rain(level, caster.position(), spell, level.getGameTime(), (int) spell.parameter("pulses")));
+        RAIN.put(caster, new Rain(level, caster.position(), spell, SpellCasting.executing(caster),
+                level.getGameTime(), (int) spell.parameter("pulses")));
         int interval = Math.max(11, (int) spell.parameter("pulse_interval_ticks"));
         int pulses = (int) spell.parameter("pulses");
         var center = caster.position();
@@ -149,14 +151,15 @@ public final class WitchPlayerSpells {
         double radius = SpellCasting.range(spell.parameter("radius"));
         WitchVisuals.tearRain(rain.level(), center, radius);
         for (LivingEntity target : targets(caster, center, radius, SpellCasting.range(spell.parameter("vertical_reach")))) {
-            if (hit(caster, target, spell.parameter("damage"))) {
+            if (target.hurt(MadokaDamage.magicBurst(caster, rain.cast()),
+                    (float) MadokaMath.finalDamage(caster, spell.parameter("damage")))) {
                 WitchVisuals.tearHit(rain.level(), target.position().add(0.0D, target.getBbHeight() * 0.8D, 0.0D));
             }
         }
         if (rain.pulses() == 1) {
             clear(caster);
         } else {
-            RAIN.put(caster, new Rain(rain.level(), center, spell,
+            RAIN.put(caster, new Rain(rain.level(), center, spell, rain.cast(),
                     now + Math.max(11, (long) spell.parameter("pulse_interval_ticks")), rain.pulses() - 1));
         }
     }

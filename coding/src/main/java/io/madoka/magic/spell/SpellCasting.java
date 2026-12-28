@@ -72,9 +72,52 @@ public final class SpellCasting {
         }
     }
 
-    /** 玩家 → 技能 → 冷却结束的游戏时间（tick；不用墙钟，卡顿/暂停时不会失真）。 */
-    private static final Map<UUID, Map<String, Long>> COOLDOWNS = new HashMap<>();
-    private static final Map<UUID, Map<String, Integer>> COOLDOWN_LENGTHS = new HashMap<>();
+    /** 一次施法的归属；延迟命中不能缩短同一技能后来重新施放的冷却。 */
+    static final class Cast {
+        final String spell;
+        int cooldown;
+        boolean discounted;
+
+        Cast(String spell, int cooldown) {
+            this.spell = spell;
+            this.cooldown = cooldown;
+        }
+    }
+
+    /** 冷却结束的游戏时间（tick；不用墙钟，卡顿或暂停时不会失真）。 */
+    private record Cooldown(Cast cast, long until) {}
+    private static final Map<UUID, Map<String, Cooldown>> COOLDOWNS = new HashMap<>();
+    private static final Map<ServerPlayer, Cast> EXECUTING = new HashMap<>();
+
+    static Cast executing(ServerPlayer player) {
+        return EXECUTING.get(player);
+    }
+
+    static void discount(ServerPlayer player, Cast cast, double ratio, int cap) {
+        if (cast == null || cast.discounted || !player.isAlive()) return;
+        if (executing(player) == cast) {
+            int saved = discountTicks(cast.cooldown, ratio, cap);
+            if (saved > 0) {
+                cast.cooldown -= saved;
+                cast.discounted = true;
+            }
+            return;
+        }
+        var entries = COOLDOWNS.get(player.getUUID());
+        var entry = entries == null ? null : entries.get(cast.spell);
+        if (entry == null || entry.cast() != cast) return;
+        long remaining = entry.until() - player.level().getGameTime();
+        int saved = discountTicks(remaining, ratio, cap);
+        if (saved <= 0) return;
+        entries.put(cast.spell, new Cooldown(cast, entry.until() - saved));
+        cast.discounted = true;
+        MadokaNetwork.syncTo(player);
+    }
+
+    private static int discountTicks(long remaining, double ratio, int cap) {
+        if (remaining <= 0 || ratio <= 0 || cap <= 0) return 0;
+        return (int) Math.min(Math.min(remaining, cap), Math.round(remaining * ratio));
+    }
 
     /**
      * 玩家当前是否按住了 Shift 施法。
@@ -174,7 +217,7 @@ public final class SpellCasting {
             player.displayClientMessage(Component.translatable("message.madoka_magic.spell.no_mana"), true);
             return false;
         }
-        int cooldown = effectiveCooldownTicks(player, def);
+        var cast = new Cast(def.id(), effectiveCooldownTicks(player, def));
         ManaReward manaReward = new ManaReward();
         ActiveEffect effect = EFFECTS.get(def.type());
         int result;
@@ -182,7 +225,13 @@ public final class SpellCasting {
             SpellRegistry.LOGGER.warn("No active effect registered for spell type '{}' (skill {})", def.type(), def.id());
             result = RESULT_NOT_READY;
         } else {
-            result = effect.execute(player, def, manaReward);
+            var previous = EXECUTING.put(player, cast);
+            try {
+                result = effect.execute(player, def, manaReward);
+            } finally {
+                if (previous == null) EXECUTING.remove(player);
+                else EXECUTING.put(player, previous);
+            }
         }
         if (result == RESULT_NO_TARGET) {
             player.displayClientMessage(
@@ -195,7 +244,10 @@ public final class SpellCasting {
             return false;
         }
 
-        setCooldown(player, def.id(), cooldown);
+        if (player.isAlive()) {
+            COOLDOWNS.computeIfAbsent(player.getUUID(), key -> new HashMap<>())
+                    .put(cast.spell, new Cooldown(cast, player.level().getGameTime() + cast.cooldown));
+        }
 
         // 魔力够 → 消耗魔力；魔力不够 → 技能照放，但叠加污染
         if (canPay) {
@@ -242,21 +294,8 @@ public final class SpellCasting {
 
     /** 剩余冷却（tick）。 */
     public static long remainingCooldownTicks(ServerPlayer player, String spellId) {
-        Map<String, Long> map = COOLDOWNS.get(player.getUUID());
-        if (map == null) {
-            return 0L;
-        }
-        Long until = map.get(spellId);
-        if (until == null) {
-            return 0L;
-        }
-        return Math.max(0L, until - player.level().getGameTime());
-    }
-
-    private static void setCooldown(ServerPlayer player, String spellId, int ticks) {
-        Map<String, Long> map = COOLDOWNS.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
-        map.put(spellId, player.level().getGameTime() + ticks);
-        COOLDOWN_LENGTHS.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).put(spellId, ticks);
+        var entry = COOLDOWNS.getOrDefault(player.getUUID(), Map.of()).get(spellId);
+        return entry == null ? 0L : Math.max(0L, entry.until() - player.level().getGameTime());
     }
 
     public static net.minecraft.nbt.CompoundTag cooldownSnapshot(ServerPlayer player) {
@@ -264,12 +303,15 @@ public final class SpellCasting {
         var data = PlayerMadokaData.of(player);
         var theme = data.getTheme();
         if (theme == null) return snapshot;
+        var cooldowns = COOLDOWNS.getOrDefault(player.getUUID(), Map.of());
         for (String id : theme.getSkills(data.isWitchPath())) {
-            long remaining = remainingCooldownTicks(player, id);
-            if (remaining <= 0 || !data.hasSpell(id)) continue;
+            var entry = cooldowns.get(id);
+            if (entry == null || !data.hasSpell(id)) continue;
+            long remaining = entry.until() - player.level().getGameTime();
+            if (remaining <= 0) continue;
             var value = new net.minecraft.nbt.CompoundTag();
             value.putLong("remaining", remaining);
-            value.putInt("total", COOLDOWN_LENGTHS.getOrDefault(player.getUUID(), Map.of()).getOrDefault(id, (int) remaining));
+            value.putInt("total", entry.cast().cooldown);
             snapshot.put(id, value);
         }
         return snapshot;
@@ -278,7 +320,6 @@ public final class SpellCasting {
     /** 玩家死亡时清空冷却。 */
     public static void clearCooldowns(UUID uuid) {
         COOLDOWNS.remove(uuid);
-        COOLDOWN_LENGTHS.remove(uuid);
         SHIFT_HELD.remove(uuid);
     }
 }

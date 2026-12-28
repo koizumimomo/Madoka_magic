@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:polished_andesite",
-          "height": 2
-        },
-        {
-          "block": "minecraft:quartz_block",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

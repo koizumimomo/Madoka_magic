@@ -122,7 +122,7 @@ public final class MadokaSpellEffects {
      * 花落爆炸：原郁金香爆 + 凋零的合并。
      * 在 {@link BlossomState#enterFall} 切到花落之前调用，享受当前绽放加成。
      */
-    static void flowerFallExplosion(ServerPlayer caster) {
+    static void flowerFallExplosion(ServerPlayer caster, SpellCasting.Cast cast) {
         ServerLevel level = caster.serverLevel();
         SpellDefinition blossom = SpellRegistry.get("blossom");
         double base = blossom != null ? blossom.parameter("explosion_damage") : TULIP_DAMAGE + WITHER_BASE_DAMAGE;
@@ -135,7 +135,7 @@ public final class MadokaSpellEffects {
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> Faction.isFamiliar(e) && SpellCasting.canAffect(caster, e))) {
             double mark = ButterflyMark.getDamageMultiplier(mob, gameTime);
-            mob.hurt(MadokaDamage.magicBurst(caster),
+            mob.hurt(MadokaDamage.magicBurst(caster, cast),
                     (float) MadokaMath.finalDamage(caster, base * fall * mark));
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.GENERIC_EXPLODE,

@@ -7,14 +7,6 @@
         {
           "block": "minecraft:air",
           "height": 1
-        },
-        {
-          "block": "minecraft:polished_andesite",
-          "height": 2
-        },
-        {
-          "block": "madoka_magic:barrier_floor_atonement",
-          "height": 1
         }
       ],
       "biome": "madoka_magic:witch_barrier",

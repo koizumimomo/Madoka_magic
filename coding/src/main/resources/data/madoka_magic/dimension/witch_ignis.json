@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:blackstone",
-          "height": 2
-        },
-        {
-          "block": "minecraft:polished_blackstone_bricks",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

@@ -1,0 +1,11 @@
+{
+  "type": "madoka_magic:altar_ritual",
+  "ingredients": [
+    {
+      "item": "madoka_magic:maple_syrup"
+    }
+  ],
+  "result": {
+    "item": "madoka_magic:contract_magia_baiser"
+  }
+}

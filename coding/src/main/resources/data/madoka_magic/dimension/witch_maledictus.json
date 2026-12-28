@@ -5,15 +5,7 @@
     "settings": {
       "layers": [
         {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:deepslate",
-          "height": 2
-        },
-        {
-          "block": "minecraft:deepslate_tiles",
+          "block": "minecraft:air",
           "height": 1
         }
       ],

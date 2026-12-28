@@ -207,9 +207,16 @@ public final class AtonementBarrierScene {
     public static void clearLegacyFoundation(ChunkAccess chunk) {
         if(chunk.getMinBuildHeight()!=0)return;
         var origin=chunk.getPos().getWorldPosition();boolean changed=false;
+        var legacyTop=ModBlocks.BARRIER_FLOORS.get(THEME).block().get();
         for(int x=0;x<16;x++)for(int z=0;z<16;z++) {
-            var p=origin.offset(x,0,z);
-            if(chunk.getBlockState(p).is(Blocks.BEDROCK)){chunk.setBlockState(p,Blocks.AIR.defaultBlockState(),false);changed=true;}
+            var base=origin.offset(x,0,z);
+            if(chunk.getBlockState(base).is(Blocks.BEDROCK)){chunk.setBlockState(base,Blocks.AIR.defaultBlockState(),false);changed=true;}
+            var top=origin.offset(x,3,z);
+            if(chunk.getBlockState(top).is(legacyTop)&&chunk.getBlockState(top.below()).is(Blocks.POLISHED_ANDESITE)
+                    &&chunk.getBlockState(top.below(2)).is(Blocks.POLISHED_ANDESITE)) {
+                for(int y=1;y<=3;y++)chunk.setBlockState(origin.offset(x,y,z),Blocks.AIR.defaultBlockState(),false);
+                changed=true;
+            }
         }
         if(changed)chunk.setUnsaved(true);
     }

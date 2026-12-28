@@ -2,6 +2,7 @@ package io.madoka.magic.registry;
 
 import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.dimension.MadokaDimensions;
+import io.madoka.magic.entity.WitchStage;
 import io.madoka.magic.entity.WitchTypes;
 import io.madoka.magic.item.WitchKissItem;
 import net.minecraft.core.registries.Registries;
@@ -24,9 +25,14 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.CONTRACTS.get("sacrifice").get()))
                     .displayItems((params, output) -> {
                         ModItems.CONTRACTS.values().forEach(item -> output.accept(item.get()));
-                        ModItems.GRIEF_SEEDS.values().forEach(item -> output.accept(item.get()));
+                        output.accept(ModItems.CONTRACT_MAGIA_BAISER.get());
+                        var stageOrder = WitchStage.displayOrder();
+                        stageOrder.forEach(theme -> {
+                            var seed = ModItems.GRIEF_SEEDS.get(theme);
+                            if (seed != null) output.accept(seed.get());
+                        });
                         output.accept(ModItems.WITCH_KISS.get());
-                        WitchKissItem.THEMES.stream()
+                        stageOrder.stream()
                                 .filter(theme -> WitchTypes.NIGHT.equals(theme) || MadokaDimensions.hasBarrier(theme))
                                 .forEach(theme -> output.accept(WitchKissItem.fromWitch(theme)));
                         // 契约材料
@@ -36,8 +42,10 @@ public final class ModCreativeTabs {
                         // 祭坛
                         output.accept(ModItems.ALTAR_ITEM.get());
                         output.accept(ModItems.DISPLAY_RING.get());
-                        ModItems.CURSE_WEAPONS.values().forEach(item -> output.accept(item.get()));
-                        output.accept(ModItems.IDOL_MICROPHONE.get());
+                        stageOrder.forEach(theme -> {
+                            var curse = ModItems.CURSE_WEAPONS.get(theme);
+                            if (curse != null) output.accept(curse.get());
+                        });
                         output.accept(ModItems.SILVER_GIRL_SPAWN_EGG.get());
                         output.accept(ModItems.MAPLE_SYRUP.get());
                         // 测试工具（统一放在标签页最下面）

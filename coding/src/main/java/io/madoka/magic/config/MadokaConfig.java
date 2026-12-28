@@ -173,7 +173,6 @@ public final class MadokaConfig {
     public static final ForgeConfigSpec.DoubleValue ANNEGRET_CHOCOLATE_RADIUS;
     public static final ForgeConfigSpec.DoubleValue ANNEGRET_CHOCOLATE_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue ANNEGRET_CHOCOLATE_HEAL;
-    public static final ForgeConfigSpec.IntValue NIGHT_SPAWN_INTERVAL;
     public static final ForgeConfigSpec.IntValue NIGHT_ATTACK_REST;
     public static final ForgeConfigSpec.IntValue NIGHT_GEAR_COUNT;
     public static final ForgeConfigSpec.DoubleValue NIGHT_GEAR_SPREAD;
@@ -424,8 +423,6 @@ public final class MadokaConfig {
                 .defineInRange("chocolate_heal_fraction", 0.03D, 0.0D, 1.0D);
         builder.pop();
         builder.push("walpurgisnacht");
-        NIGHT_SPAWN_INTERVAL = builder.comment("主世界自然登场间隔（游戏刻）。设为 0 可关闭自然登场。")
-                .defineInRange("spawn_interval_ticks", 120000, 0, Integer.MAX_VALUE);
         NIGHT_ATTACK_REST = builder.defineInRange("rest_ticks", 62, 20, 1200);
         NIGHT_GEAR_COUNT = builder.defineInRange("gears_per_volley", 4, 1, 16);
         NIGHT_GEAR_SPREAD = builder.defineInRange("gear_landing_spread", 7.0D, 0.0D, 16.0D);

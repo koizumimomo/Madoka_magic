@@ -1,5 +1,6 @@
 package io.madoka.magic.data;
 
+import io.madoka.magic.entity.WitchStage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -71,6 +72,7 @@ public class PlayerMadokaData {
     private final Set<String> unlockedSpells = new LinkedHashSet<>();
     private int earnedTalentPoints;
     private final java.util.Map<String, Integer> talentRanks = new java.util.LinkedHashMap<>();
+    private WitchStage witchStage = WitchStage.CONTRACT;
     private final Set<String> defeatedWitches = new LinkedHashSet<>();
     private final List<ItemStack> pendingWitchRewards = new ArrayList<>();
     /** 传送门冷却池：最近打过的魔女主题 → 还需击败的其他魔女数。 */
@@ -233,6 +235,7 @@ public class PlayerMadokaData {
         ListTag witches = new ListTag();
         defeatedWitches.forEach(id -> witches.add(StringTag.valueOf(id)));
         tag.put("defeatedWitches", witches);
+        tag.putInt("witchStage", witchStage.ordinal());
         if (!portalCooldowns.isEmpty()) {
             ListTag cooldowns = new ListTag();
             portalCooldowns.forEach((id, left) -> {
@@ -298,6 +301,7 @@ public class PlayerMadokaData {
         for (int i = 0; i < list.size(); i++) {
             unlockedSpells.add(list.getString(i));
         }
+        witchStage = WitchStage.fromSave(tag.getInt("witchStage"));
         defeatedWitches.clear();
         ListTag witches = tag.getList("defeatedWitches", Tag.TAG_STRING);
         for (int i = 0; i < witches.size(); i++) {
@@ -775,6 +779,14 @@ public class PlayerMadokaData {
 
     public boolean hasDefeatedAllWitches(Set<String> requiredThemes) {
         return defeatedWitches.containsAll(requiredThemes);
+    }
+
+    public WitchStage witchStage() { return witchStage; }
+
+    public void advanceWitchStage() { witchStage = witchStage.next(); }
+
+    public boolean awaitsFinale() {
+        return witchStage == WitchStage.FINALE && !defeatedWitches.contains(io.madoka.magic.entity.WitchTypes.NIGHT);
     }
 
     public List<String> getDefeatedWitches() {

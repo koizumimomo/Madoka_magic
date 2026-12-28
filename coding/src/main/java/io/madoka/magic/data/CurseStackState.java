@@ -4,15 +4,16 @@ import io.madoka.magic.MadokaMagic;
 import io.madoka.magic.compat.CuriosSlotRegistration;
 import io.madoka.magic.item.CurseRelic;
 import io.madoka.magic.network.MadokaNetwork;
+import io.madoka.magic.spell.HarbingerCurseEffect;
+import io.madoka.magic.spell.OriginalCurseEffects;
 import io.madoka.magic.util.MadokaMath;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -91,49 +92,54 @@ public final class CurseStackState {
         return source instanceof OwnableEntity pet && pet.getOwner() instanceof ServerPlayer player ? player : null;
     }
 
+    private static boolean isPassiveDamage(DamageSource source) {
+        return OriginalCurseEffects.isSettlement(source) || HarbingerCurseEffect.isStarStrike(source);
+    }
+
+    private static boolean validTarget(ServerPlayer player, LivingEntity target) {
+        return target != player && target.level() == player.level() && !target.isSpectator()
+                && !(target instanceof ArmorStand) && !player.isAlliedTo(target) && !target.isAlliedTo(player)
+                && !(target instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()));
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void kill(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer dead) {
+        if (event.getEntity() instanceof ServerPlayer dead && dead.getPersistentData().contains(KEY)) {
             dead.getPersistentData().remove(KEY);
             MadokaNetwork.syncTo(dead);
         }
+        if (isPassiveDamage(event.getSource())) return;
         var player = owner(event.getSource().getEntity());
-        if (player == null || event.getEntity() == player) return;
-        refresh(player);
+        if (player == null || !validTarget(player, event.getEntity())) return;
+        boolean changed = refresh(player);
         var state = player.getPersistentData().getCompound(KEY);
-        if (state.isEmpty()) return;
         int before = state.getInt("stacks");
         int next = Math.min(before + 1, state.getInt("max"));
-        if (next == before) return;
-        state.putInt("stacks", next);
-        MadokaNetwork.syncTo(player);
+        if (next != before) state.putInt("stacks", next);
+        if (changed || next != before) MadokaNetwork.syncTo(player);
     }
 
-    @SubscribeEvent(priority = EventPriority.NORMAL)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void hit(LivingDamageEvent event) {
-        if (io.madoka.magic.spell.OriginalCurseEffects.isSettlement(event.getSource())) return;
+        if (isPassiveDamage(event.getSource()) || !Float.isFinite(event.getAmount()) || event.getAmount() <= 0) return;
         var player = owner(event.getSource().getEntity());
-        if (player == null || event.getEntity() == player || event.getAmount() <= 0) return;
-        refresh(player);
+        if (player == null || !validTarget(player, event.getEntity())) return;
+        boolean changed = refresh(player);
         var state = player.getPersistentData().getCompound(KEY);
-        if (state.isEmpty() || state.getInt("stacks") < state.getInt("max")) return;
+        int stacks = state.getInt("stacks");
         var profile = CurseStackProfiles.get(state.getString("theme"));
-        if (profile == null) return;
+        if (profile == null || stacks < state.getInt("max")) {
+            if (changed) MadokaNetwork.syncTo(player);
+            return;
+        }
+        int rank = state.getInt("level");
         double matching = state.getString("theme").equals(PlayerMadokaData.of(player).getThemeId())
                 ? profile.matchingMultiplier() : 1;
-        double damage = profile.strikeDamage() * Math.pow(profile.levelMultiplier(), state.getInt("level") - 1)
-                * (1 + MadokaMath.power(player)) * matching;
-        event.setAmount(event.getAmount() + (float) damage);
+        float damage = (float) (profile.damage(rank, stacks) * MadokaMath.powerBoost(player) * matching);
         state.putInt("stacks", 0);
-        var level = (ServerLevel) player.level();
-        var target = event.getEntity();
-        for (int i = 0; i < 9; i++) {
-            level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + i * 0.35, target.getZ(),
-                    1, 0.04, 0.02, 0.04, 0.005);
+        if (Float.isFinite(damage) && damage > 0) {
+            HarbingerCurseEffect.release(player, event.getEntity(), rank, profile, damage);
         }
-        level.sendParticles(ParticleTypes.ENCHANT, target.getX(), target.getY() + target.getBbHeight() * 0.5,
-                target.getZ(), 12, 0.35, 0.4, 0.35, 0.1);
-        level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.1f);
         MadokaNetwork.syncTo(player);
     }
 }

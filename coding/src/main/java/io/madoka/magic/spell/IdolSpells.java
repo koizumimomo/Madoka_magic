@@ -53,12 +53,14 @@ public final class IdolSpells {
     private static final class Cadenza {
         final ServerLevel level;
         final SpellDefinition definition;
+        final SpellCasting.Cast cast;
         int wave;
         long nextTick;
 
-        Cadenza(ServerLevel level, SpellDefinition definition) {
+        Cadenza(ServerLevel level, SpellDefinition definition, SpellCasting.Cast cast) {
             this.level = level;
             this.definition = definition;
+            this.cast = cast;
         }
     }
 
@@ -279,7 +281,7 @@ public final class IdolSpells {
         long interval = gaze == null ? 5L : Math.max(1L, (long) gaze.parameter("update_interval_ticks"));
         state.nextGazeCheck = now + interval;
         refreshGaze(caster, state, gaze);
-        Cadenza cadenza = new Cadenza(level, definition);
+        Cadenza cadenza = new Cadenza(level, definition, SpellCasting.executing(caster));
         cadenza.wave = 0;
         cadenza.nextTick = now;
         state.cadenza = cadenza;
@@ -316,7 +318,7 @@ public final class IdolSpells {
             base += viewers * definition.parameter("final_per_viewer");
         }
         float damage = (float) MadokaMath.finalDamage(caster, base);
-        var damageSource = MadokaDamage.magicBurst(caster);
+        var damageSource = MadokaDamage.magicBurst(caster, cadenza.cast);
         boolean hit = false;
         for (LivingEntity target : waveTargets(caster, scaledRadius, vertical)) {
             hit |= target.hurt(damageSource, damage);

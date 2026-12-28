@@ -160,6 +160,9 @@ public final class HudElements {
             entries.add(new Entry(io.madoka.magic.spell.OriginalCurseEffects.COOLDOWN_ID,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("madoka_magic","textures/item/curse/atonement.png"),
                     "tooltip.madoka_magic.curse.ward"));
+            entries.add(new Entry(io.madoka.magic.spell.MidgameCurseEffects.SALVATION_COOLDOWN,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("madoka_magic","textures/item/curse/kriemhild_gretchen.png"),
+                    "tooltip.madoka_magic.curse.salvation_ward"));
             int index = 0;
             for (var entry : entries) {
                 String id = entry.id();

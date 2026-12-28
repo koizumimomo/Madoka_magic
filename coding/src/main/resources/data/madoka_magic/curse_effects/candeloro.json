@@ -1,0 +1,12 @@
+{
+  "kind": "tea_party",
+  "matching_multiplier": 1.2,
+  "attributes": { "power": 0.06 },
+  "parameters": {
+    "still_ticks": 60,
+    "health_per_second": [0.015, 0.02, 0.02],
+    "mana_per_second": [0.025, 0.04, 0.04],
+    "hit_interrupts": [1, 1, 0],
+    "damage_reduction": [0, 0, 0.10]
+  }
+}
